@@ -1,4 +1,5 @@
 import pty from 'node-pty';
+import path from 'path';
 import type { IPty } from 'node-pty';
 import type { FileSystemItem } from '@ponte/shared';
 
@@ -12,6 +13,7 @@ function stripAnsi(str: string): string {
 export class PtyManager {
   private navPty: IPty | null = null;
   private claudePtys = new Map<string, IPty>();
+  private dirCache = new Map<string, FileSystemItem[]>(); // key: absolutePath
   private currentPath: string;
   private cmdCounter = 0;
 
@@ -80,17 +82,37 @@ export class PtyManager {
     });
   }
 
-  async listDirectory(dirPath: string): Promise<FileSystemItem[]> {
-    const output = await this.runNavCommand(`ls -1p "${dirPath}" 2>/dev/null`);
-    if (!output) return [];
+  async listDirectory(dirPath: string, forceRefresh = false): Promise<FileSystemItem[]> {
+    if (!forceRefresh && this.dirCache.has(dirPath)) {
+      return this.dirCache.get(dirPath)!;
+    }
 
-    return output
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => ({
-        name: line.endsWith('/') ? line.slice(0, -1) : line,
-        type: (line.endsWith('/') ? 'dir' : 'file') as FileSystemItem['type'],
-      }));
+    const output = await this.runNavCommand(`ls -1p "${dirPath}" 2>/dev/null`);
+    const items: FileSystemItem[] = (output ? output.split('\n').filter(Boolean) : [])
+      .map((line) => {
+        const isDir = line.endsWith('/');
+        const name = isDir ? line.slice(0, -1) : line;
+        const absolutePath = path.join(dirPath, name);
+        return {
+          id: absolutePath,
+          name,
+          type: (isDir ? 'dir' : 'file') as FileSystemItem['type'],
+          absolutePath,
+        };
+      });
+
+    this.dirCache.set(dirPath, items);
+    return items;
+  }
+
+  // Navigate to a directory and return its listing (cache-aware).
+  async navigateTo(dirPath: string, forceRefresh = false): Promise<FileSystemItem[]> {
+    this.currentPath = dirPath;
+    return this.listDirectory(dirPath, forceRefresh);
+  }
+
+  clearCache(): void {
+    this.dirCache.clear();
   }
 
   getCurrentPath(): string { return this.currentPath; }

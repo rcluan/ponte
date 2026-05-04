@@ -37,7 +37,8 @@ export interface DeviceDisconnectedMessage extends BaseMessage {
 // Mobile → API → Desktop: mobile requests directory listing
 export interface NavigateRequestMessage extends BaseMessage {
   type: 'NavigateRequest';
-  path: string; // absolute path to navigate to
+  path: string;           // absolute path to navigate to
+  forceRefresh?: boolean; // bypass desktop cache and re-run ls
 }
 
 // Desktop → API → Mobile: response to NavigateRequest or initial listing
