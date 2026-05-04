@@ -53,28 +53,31 @@ export interface ClaudeSessionStartMessage extends BaseMessage {
   path: string; // absolute path to start Claude Code in
 }
 
-// Mobile → API → Desktop: stop the current Claude Code session
+// Mobile → API → Desktop: stop a specific Claude Code session
 export interface ClaudeSessionStopMessage extends BaseMessage {
   type: 'ClaudeSessionStop';
+  path: string; // identifies which session to stop
 }
 
 // Mobile → API → Desktop: user sends a message to Claude
 export interface ClaudeInputMessage extends BaseMessage {
   type: 'ClaudeInput';
+  path: string; // identifies which session receives the input
   text: string;
 }
 
 // Desktop → API → Mobile: new output from Claude PTY
 export interface ClaudeOutputMessage extends BaseMessage {
   type: 'ClaudeOutput';
-  text: string; // raw output chunk from Claude Code
+  path: string; // identifies which session produced the output
+  text: string;
 }
 
-// Desktop → API → Mobile: Claude session state changed
+// Desktop → API → Mobile: state change for a specific Claude session
 export interface SessionStatusMessage extends BaseMessage {
   type: 'SessionStatus';
+  path: string; // identifies which session changed state
   status: SessionState;
-  path?: string; // active session path, if any
 }
 
 // Union of all message types for exhaustive handling
