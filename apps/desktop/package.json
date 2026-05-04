@@ -1,0 +1,18 @@
+{
+  "name": "@ponte/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "electron .",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ponte/shared": "workspace:*",
+    "electron": "^36.2.1",
+    "node-pty": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
