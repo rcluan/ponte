@@ -5,4 +5,11 @@ contextBridge.exposeInMainWorld('ponte', {
     ipcRenderer.invoke('auth:login', email, password) as Promise<
       { ok: true; token: string } | { ok: false; error: string }
     >,
+
+  getQrCode: () =>
+    ipcRenderer.invoke('qrcode:get') as Promise<{
+      dataUrl: string;
+      workstationId: string;
+      name: string;
+    } | null>,
 });

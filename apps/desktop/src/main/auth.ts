@@ -1,7 +1,6 @@
 import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
-import { randomUUID } from 'crypto';
 
 interface AuthState {
   token: string;
@@ -9,7 +8,6 @@ interface AuthState {
 }
 
 const AUTH_FILE = path.join(app.getPath('userData'), 'auth.json');
-const DEVICE_FILE = path.join(app.getPath('userData'), 'device.json');
 
 let current: AuthState | null = null;
 
@@ -38,25 +36,11 @@ export function getToken(): string | null {
   return current?.token ?? null;
 }
 
-// Device ID is stable across sessions and survives sign-outs
-export function getDeviceId(): string {
-  try {
-    const raw = fs.readFileSync(DEVICE_FILE, 'utf-8');
-    return (JSON.parse(raw) as { id: string }).id;
-  } catch {
-    const id = randomUUID();
-    fs.mkdirSync(path.dirname(DEVICE_FILE), { recursive: true });
-    fs.writeFileSync(DEVICE_FILE, JSON.stringify({ id }), 'utf-8');
-    return id;
-  }
-}
-
 type LoginResult =
   | { ok: true; token: string }
   | { ok: false; error: string };
 
 export async function loginWithApi(email: string, _password: string): Promise<LoginResult> {
-  // Dev bypass: skip real API call until auth endpoint is implemented
   if (process.env['NODE_ENV'] === 'development') {
     return { ok: true, token: `dev-token-${email}` };
   }

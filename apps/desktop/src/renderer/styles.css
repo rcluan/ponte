@@ -130,3 +130,52 @@ button[type='submit']:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ── QR Code screen ─────────────────────────────────────────────────────── */
+
+.qr-card {
+  gap: 24px;
+  align-items: center;
+}
+
+.qr-wrapper {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-image {
+  display: block;
+  width: 256px;
+  height: 256px;
+}
+
+.qr-placeholder {
+  width: 256px;
+  height: 256px;
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+.qr-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.qr-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.qr-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}

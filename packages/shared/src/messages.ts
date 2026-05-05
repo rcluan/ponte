@@ -1,10 +1,10 @@
 import type { FileSystemItem, SessionState } from './types.js';
 
-// All WebSocket message types exchanged between desktop ↔ API ↔ mobile
+// All WebSocket message types exchanged between workstation ↔ API ↔ mobile
 
 export type MessageType =
-  | 'DeviceConnected'
-  | 'DeviceDisconnected'
+  | 'WorkstationConnected'
+  | 'WorkstationDisconnected'
   | 'DirectoryListing'
   | 'NavigateRequest'
   | 'ClaudeSessionStart'
@@ -15,76 +15,75 @@ export type MessageType =
 
 export interface BaseMessage {
   type: MessageType;
-  requestId?: string; // for correlating responses to requests
+  requestId?: string;
 }
 
-// Desktop → API: desktop app comes online and identifies itself
-export interface DeviceConnectedMessage extends BaseMessage {
-  type: 'DeviceConnected';
-  deviceId: string;
-  deviceName: string;
+// Desktop → API: workstation comes online
+export interface WorkstationConnectedMessage extends BaseMessage {
+  type: 'WorkstationConnected';
+  workstationId: string;
+  workstationName: string;
   os: 'darwin' | 'linux' | 'win32';
   shell: 'bash' | 'zsh' | 'powershell' | 'cmd';
   homeDirectory: string;
 }
 
-// Desktop → API: desktop app goes offline
-export interface DeviceDisconnectedMessage extends BaseMessage {
-  type: 'DeviceDisconnected';
-  deviceId: string;
+// Desktop → API: workstation goes offline
+export interface WorkstationDisconnectedMessage extends BaseMessage {
+  type: 'WorkstationDisconnected';
+  workstationId: string;
 }
 
-// Mobile → API → Desktop: mobile requests directory listing
+// Mobile → API → Desktop: navigate to a directory
 export interface NavigateRequestMessage extends BaseMessage {
   type: 'NavigateRequest';
-  path: string;           // absolute path to navigate to
-  forceRefresh?: boolean; // bypass desktop cache and re-run ls
+  path: string;
+  forceRefresh?: boolean;
 }
 
-// Desktop → API → Mobile: response to NavigateRequest or initial listing
+// Desktop → API → Mobile: directory contents
 export interface DirectoryListingMessage extends BaseMessage {
   type: 'DirectoryListing';
   path: string;
   items: FileSystemItem[];
 }
 
-// Mobile → API → Desktop: start Claude Code in a given directory
+// Mobile → API → Desktop: start Claude Code in a directory
 export interface ClaudeSessionStartMessage extends BaseMessage {
   type: 'ClaudeSessionStart';
-  path: string; // absolute path to start Claude Code in
+  path: string;
 }
 
-// Mobile → API → Desktop: stop a specific Claude Code session
+// Mobile → API → Desktop: stop a Claude session
 export interface ClaudeSessionStopMessage extends BaseMessage {
   type: 'ClaudeSessionStop';
-  path: string; // identifies which session to stop
+  path: string;
 }
 
-// Mobile → API → Desktop: user sends a message to Claude
+// Mobile → API → Desktop: send input to Claude
 export interface ClaudeInputMessage extends BaseMessage {
   type: 'ClaudeInput';
-  path: string; // identifies which session receives the input
+  path: string;
   text: string;
 }
 
-// Desktop → API → Mobile: new output from Claude PTY
+// Desktop → API → Mobile: output chunk from Claude
 export interface ClaudeOutputMessage extends BaseMessage {
   type: 'ClaudeOutput';
-  path: string; // identifies which session produced the output
+  path: string;
   text: string;
 }
 
-// Desktop → API → Mobile: state change for a specific Claude session
+// Desktop → API → Mobile: Claude session state changed
 export interface SessionStatusMessage extends BaseMessage {
   type: 'SessionStatus';
-  path: string; // identifies which session changed state
+  path: string;
   status: SessionState;
 }
 
-// Union of all message types for exhaustive handling
 export type PonteMessage =
-  | DeviceConnectedMessage
-  | DeviceDisconnectedMessage
+  | WorkstationConnectedMessage
+  | WorkstationDisconnectedMessage
   | NavigateRequestMessage
   | DirectoryListingMessage
   | ClaudeSessionStartMessage

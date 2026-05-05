@@ -7,6 +7,7 @@ const TRAY_ICON_B64 =
 let tray: Tray | null = null;
 
 interface TrayHandlers {
+  onShowQrCode: () => void;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -17,6 +18,8 @@ export function setupTray(handlers: TrayHandlers): void {
   tray.setToolTip('Ponte');
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      { label: 'Show QR Code', click: handlers.onShowQrCode },
+      { type: 'separator' },
       { label: 'Sign Out', click: handlers.onSignOut },
       { type: 'separator' },
       { label: 'Close', click: handlers.onClose },
