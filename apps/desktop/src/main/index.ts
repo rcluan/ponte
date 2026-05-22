@@ -51,10 +51,18 @@ async function enterTrayMode(): Promise<void> {
     },
   });
 
+  const workstationId = getWorkstationId();
+  if (!workstationId) {
+    console.error('[ws] no workstationId — cannot connect to API');
+    return;
+  }
+
   const apiWsUrl = (process.env['PONTE_API_URL'] ?? 'http://localhost:3001').replace(/^http/, 'ws');
-  connectToApi(`${apiWsUrl}/ws`, () => {
-    const workstationId = getWorkstationId();
-    if (!workstationId) return;
+  const wsUrl = new URL(`${apiWsUrl}/ws`);
+  wsUrl.searchParams.set('clientType', 'workstation');
+  wsUrl.searchParams.set('workstationId', workstationId);
+
+  connectToApi(wsUrl.toString(), () => {
     sendToApi({
       type: 'WorkstationConnected',
       workstationId,
