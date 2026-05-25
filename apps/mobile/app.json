@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Ponte",
+    "slug": "ponte",
+    "version": "1.0.0",
+    "scheme": "ponte",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Used to scan the QR code shown in your desktop app"
+      }
+    },
+    "android": {
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        { "cameraPermission": "Used to scan the QR code shown in your desktop app" }
+      ]
+    ]
+  }
+}
