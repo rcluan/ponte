@@ -5,6 +5,7 @@ const KEY = '@ponte/linked-workstation';
 export interface LinkedWorkstation {
   workstationId: string;
   api: string; // HTTP base URL, e.g. http://192.168.1.27:3001
+  homeDirectory: string;
 }
 
 export async function getLinkedWorkstation(): Promise<LinkedWorkstation | null> {

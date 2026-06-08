@@ -6,11 +6,17 @@ type MessageListener = (msg: PonteMessage) => void;
 type StatusListener = (status: ConnStatus) => void;
 
 let socket: WebSocket | null = null;
+let currentStatus: ConnStatus = 'disconnected';
 const messageListeners: MessageListener[] = [];
 const statusListeners: StatusListener[] = [];
 
 function notifyStatus(status: ConnStatus): void {
+  currentStatus = status;
   statusListeners.forEach((l) => l(status));
+}
+
+export function getStatus(): ConnStatus {
+  return currentStatus;
 }
 
 function remove<T>(arr: T[], item: T): void {

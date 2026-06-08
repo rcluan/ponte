@@ -38,7 +38,8 @@ export default function LinkScreen() {
       } else if (msg.type === 'PairingResult') {
         const { accepted } = msg as PairingResultMessage;
         if (accepted && scannedLink) {
-          saveLinkedWorkstation(scannedLink).then(() => {
+          const homeDirectory = (msg as PairingResultMessage).homeDirectory ?? '';
+          saveLinkedWorkstation({ ...scannedLink, homeDirectory }).then(() => {
             router.replace('/browser');
           });
         } else {

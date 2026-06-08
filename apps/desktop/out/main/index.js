@@ -34,6 +34,23 @@ function createAuthWindow() {
   }
   return win;
 }
+function createPairingCodeWindow() {
+  const win = new electron.BrowserWindow({
+    width: 320,
+    height: 260,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: "Ponte — Pairing Code",
+    webPreferences: buildPreferences()
+  });
+  if (process.env["NODE_ENV"] === "development" && process.env["ELECTRON_RENDERER_URL"]) {
+    win.loadURL(`${process.env["ELECTRON_RENDERER_URL"]}/pairing.html`);
+  } else {
+    win.loadFile(path.join(__dirname, "../renderer/pairing.html"));
+  }
+  return win;
+}
 function createQrCodeWindow() {
   const win = new electron.BrowserWindow({
     width: 340,
@@ -182,7 +199,8 @@ async function registerWorkstation(token) {
   return workstationId;
 }
 async function generateQrDataUrl(workstationId) {
-  const api = process.env["PONTE_API_URL"] ?? "http://localhost:3001";
+  const ip = getIpAddress() ?? "localhost";
+  const api = process.env["PONTE_API_URL"] ?? `http://${ip}:3001`;
   const payload = JSON.stringify({ workstationId, api });
   return QRCode.toDataURL(payload, { width: 280, margin: 2 });
 }
@@ -357,6 +375,17 @@ const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
 let authWindow = null;
 let qrWindow = null;
+let pairingWindow = null;
+let pendingPairingCode = null;
+let pairingTimer = null;
+const PAIRING_TIMEOUT_MS = 6e4;
+function clearPairing() {
+  if (pairingTimer) clearTimeout(pairingTimer);
+  pairingTimer = null;
+  pendingPairingCode = null;
+  if (pairingWindow && !pairingWindow.isDestroyed()) pairingWindow.close();
+  pairingWindow = null;
+}
 function showAuthWindow() {
   if (!authWindow || authWindow.isDestroyed()) {
     authWindow = createAuthWindow();
@@ -411,13 +440,31 @@ async function enterTrayMode() {
     });
   });
   onApiMessage(async (msg) => {
-    if (msg.type !== "NavigateRequest") return;
-    const { path: path2, forceRefresh } = msg;
-    try {
-      const items = await ptyManager.navigateTo(path2, forceRefresh ?? false);
-      sendToApi({ type: "DirectoryListing", path: path2, items });
-    } catch (err) {
-      console.error(`[pty] navigateTo ${path2} failed:`, err);
+    if (msg.type === "NavigateRequest") {
+      const { path: path2, forceRefresh } = msg;
+      try {
+        const items = await ptyManager.navigateTo(path2, forceRefresh ?? false);
+        sendToApi({ type: "DirectoryListing", path: path2, items });
+      } catch (err) {
+        console.error(`[pty] navigateTo ${path2} failed:`, err);
+      }
+    } else if (msg.type === "PairingRequest") {
+      clearPairing();
+      pendingPairingCode = String(crypto.randomInt(1e5, 1e6)).padStart(6, "0");
+      pairingWindow = createPairingCodeWindow();
+      pairingTimer = setTimeout(() => {
+        clearPairing();
+        sendToApi({ type: "PairingResult", accepted: false });
+      }, PAIRING_TIMEOUT_MS);
+      sendToApi({ type: "PairingChallenge" });
+    } else if (msg.type === "PairingCodeSubmit") {
+      const { code } = msg;
+      if (pendingPairingCode && code === pendingPairingCode) {
+        clearPairing();
+        sendToApi({ type: "PairingResult", accepted: true });
+      } else {
+        sendToApi({ type: "PairingResult", accepted: false });
+      }
     }
   });
   ptyManager.startNavPty();
@@ -430,6 +477,7 @@ async function enterTrayMode() {
   }
 }
 electron.app.whenReady().then(async () => {
+  electron.ipcMain.handle("pairing:get", () => pendingPairingCode);
   electron.ipcMain.handle("qrcode:get", async () => {
     const workstationId = getWorkstationId();
     if (!workstationId) return null;

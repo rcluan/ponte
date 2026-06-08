@@ -109,7 +109,7 @@ async function enterTrayMode(): Promise<void> {
       const { code } = msg as PairingCodeSubmitMessage;
       if (pendingPairingCode && code === pendingPairingCode) {
         clearPairing();
-        sendToApi({ type: 'PairingResult', accepted: true });
+        sendToApi({ type: 'PairingResult', accepted: true, homeDirectory: HOME });
       } else {
         sendToApi({ type: 'PairingResult', accepted: false });
       }

@@ -105,6 +105,7 @@ export interface PairingCodeSubmitMessage extends BaseMessage {
 export interface PairingResultMessage extends BaseMessage {
   type: 'PairingResult';
   accepted: boolean;
+  homeDirectory?: string; // only present when accepted: true
 }
 
 export type PonteMessage =

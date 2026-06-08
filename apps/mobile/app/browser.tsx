@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -14,18 +14,35 @@ import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { clearLinkedWorkstation } from '../src/storage';
+import { clearLinkedWorkstation, getLinkedWorkstation } from '../src/storage';
 
 export default function BrowserScreen() {
   const navigation = useNavigation();
-  const [status, setStatus] = useState<ConnStatus>('connecting');
+  const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
   const [currentPath, setCurrentPath] = useState('');
   const [items, setItems] = useState<FileSystemItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [pathStack, setPathStack] = useState<string[]>([]);
+  const requestedInitial = useRef(false);
+
+  function requestInitialListing() {
+    if (requestedInitial.current) return;
+    requestedInitial.current = true;
+    getLinkedWorkstation().then((linked) => {
+      if (linked?.homeDirectory) {
+        wsClient.send({ type: 'NavigateRequest', path: linked.homeDirectory });
+      }
+    });
+  }
 
   useEffect(() => {
-    const unsubStatus = wsClient.onStatus(setStatus);
+    // If already connected on mount (e.g. coming from pairing flow), request immediately
+    if (wsClient.getStatus() === 'connected') requestInitialListing();
+
+    const unsubStatus = wsClient.onStatus((s) => {
+      setStatus(s);
+      if (s === 'connected') requestInitialListing();
+    });
     const unsubMsg = wsClient.onMessage((msg) => {
       if (msg.type === 'DirectoryListing') {
         const { path, items: newItems } = msg as DirectoryListingMessage;
