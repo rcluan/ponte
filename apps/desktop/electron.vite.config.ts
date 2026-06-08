@@ -23,6 +23,7 @@ export default defineConfig({
         input: {
           main: resolve(__dirname, 'src/renderer/index.html'),
           qrcode: resolve(__dirname, 'src/renderer/qrcode.html'),
+          pairing: resolve(__dirname, 'src/renderer/pairing.html'),
         },
       },
     },

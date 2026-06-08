@@ -87,7 +87,8 @@ export async function registerWorkstation(token: string): Promise<string> {
 }
 
 export async function generateQrDataUrl(workstationId: string): Promise<string> {
-  const api = process.env['PONTE_API_URL'] ?? 'http://localhost:3001';
+  const ip = getIpAddress() ?? 'localhost';
+  const api = process.env['PONTE_API_URL'] ?? `http://${ip}:3001`;
   const payload = JSON.stringify({ workstationId, api });
   return QRCode.toDataURL(payload, { width: 280, margin: 2 });
 }

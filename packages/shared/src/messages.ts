@@ -11,7 +11,11 @@ export type MessageType =
   | 'ClaudeSessionStop'
   | 'ClaudeInput'
   | 'ClaudeOutput'
-  | 'SessionStatus';
+  | 'SessionStatus'
+  | 'PairingRequest'
+  | 'PairingChallenge'
+  | 'PairingCodeSubmit'
+  | 'PairingResult';
 
 export interface BaseMessage {
   type: MessageType;
@@ -81,6 +85,28 @@ export interface SessionStatusMessage extends BaseMessage {
   status: SessionState;
 }
 
+// Mobile → API → Desktop: mobile wants to pair
+export interface PairingRequestMessage extends BaseMessage {
+  type: 'PairingRequest';
+}
+
+// Desktop → API → Mobile: code shown on workstation, waiting for input
+export interface PairingChallengeMessage extends BaseMessage {
+  type: 'PairingChallenge';
+}
+
+// Mobile → API → Desktop: code the user typed
+export interface PairingCodeSubmitMessage extends BaseMessage {
+  type: 'PairingCodeSubmit';
+  code: string;
+}
+
+// Desktop → API → Mobile: pairing outcome
+export interface PairingResultMessage extends BaseMessage {
+  type: 'PairingResult';
+  accepted: boolean;
+}
+
 export type PonteMessage =
   | WorkstationConnectedMessage
   | WorkstationDisconnectedMessage
@@ -90,4 +116,8 @@ export type PonteMessage =
   | ClaudeSessionStopMessage
   | ClaudeInputMessage
   | ClaudeOutputMessage
-  | SessionStatusMessage;
+  | SessionStatusMessage
+  | PairingRequestMessage
+  | PairingChallengeMessage
+  | PairingCodeSubmitMessage
+  | PairingResultMessage;

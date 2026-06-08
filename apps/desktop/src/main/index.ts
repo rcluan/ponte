@@ -1,17 +1,31 @@
 import { app, ipcMain, BrowserWindow } from 'electron';
 import os from 'os';
-import { createAuthWindow, createQrCodeWindow } from './windows.js';
+import { createAuthWindow, createQrCodeWindow, createPairingCodeWindow } from './windows.js';
 import { setupTray, destroyTray } from './tray.js';
 import { loadPersistedAuth, saveAuth, clearAuth, loginWithApi, getToken } from './auth.js';
 import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './workstation.js';
 import { PtyManager } from './pty-manager.js';
 import { connectToApi, disconnectFromApi, sendToApi, onApiMessage } from './ws-client.js';
-import type { NavigateRequestMessage } from '@ponte/shared';
+import { randomInt } from 'crypto';
+import type { NavigateRequestMessage, PairingCodeSubmitMessage } from '@ponte/shared';
 
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
 let authWindow: BrowserWindow | null = null;
 let qrWindow: BrowserWindow | null = null;
+let pairingWindow: BrowserWindow | null = null;
+let pendingPairingCode: string | null = null;
+let pairingTimer: ReturnType<typeof setTimeout> | null = null;
+
+const PAIRING_TIMEOUT_MS = 60_000;
+
+function clearPairing(): void {
+  if (pairingTimer) clearTimeout(pairingTimer);
+  pairingTimer = null;
+  pendingPairingCode = null;
+  if (pairingWindow && !pairingWindow.isDestroyed()) pairingWindow.close();
+  pairingWindow = null;
+}
 
 function showAuthWindow(): void {
   if (!authWindow || authWindow.isDestroyed()) {
@@ -74,13 +88,31 @@ async function enterTrayMode(): Promise<void> {
   });
 
   onApiMessage(async (msg) => {
-    if (msg.type !== 'NavigateRequest') return;
-    const { path, forceRefresh } = msg as NavigateRequestMessage;
-    try {
-      const items = await ptyManager.navigateTo(path, forceRefresh ?? false);
-      sendToApi({ type: 'DirectoryListing', path, items });
-    } catch (err) {
-      console.error(`[pty] navigateTo ${path} failed:`, err);
+    if (msg.type === 'NavigateRequest') {
+      const { path, forceRefresh } = msg as NavigateRequestMessage;
+      try {
+        const items = await ptyManager.navigateTo(path, forceRefresh ?? false);
+        sendToApi({ type: 'DirectoryListing', path, items });
+      } catch (err) {
+        console.error(`[pty] navigateTo ${path} failed:`, err);
+      }
+    } else if (msg.type === 'PairingRequest') {
+      clearPairing();
+      pendingPairingCode = String(randomInt(100000, 1000000)).padStart(6, '0');
+      pairingWindow = createPairingCodeWindow();
+      pairingTimer = setTimeout(() => {
+        clearPairing();
+        sendToApi({ type: 'PairingResult', accepted: false });
+      }, PAIRING_TIMEOUT_MS);
+      sendToApi({ type: 'PairingChallenge' });
+    } else if (msg.type === 'PairingCodeSubmit') {
+      const { code } = msg as PairingCodeSubmitMessage;
+      if (pendingPairingCode && code === pendingPairingCode) {
+        clearPairing();
+        sendToApi({ type: 'PairingResult', accepted: true });
+      } else {
+        sendToApi({ type: 'PairingResult', accepted: false });
+      }
     }
   });
 
@@ -97,6 +129,8 @@ async function enterTrayMode(): Promise<void> {
 
 app.whenReady().then(async () => {
   // Renderer requests QR code data
+  ipcMain.handle('pairing:get', () => pendingPairingCode);
+
   ipcMain.handle('qrcode:get', async () => {
     const workstationId = getWorkstationId();
     if (!workstationId) return null;

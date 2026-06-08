@@ -10,5 +10,7 @@ interface Window {
       workstationId: string;
       name: string;
     } | null>;
+
+    getPairingCode: () => Promise<string | null>;
   };
 }

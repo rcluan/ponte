@@ -12,4 +12,7 @@ contextBridge.exposeInMainWorld('ponte', {
       workstationId: string;
       name: string;
     } | null>,
+
+  getPairingCode: () =>
+    ipcRenderer.invoke('pairing:get') as Promise<string | null>,
 });
