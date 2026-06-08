@@ -12,6 +12,20 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
+  // Reconnect check — returns whether a fresh pairing code is required
+  app.post<{
+    Body: { workstationId: string; lastConnectedAt: number };
+  }>('/workstations/reconnect', async (req, reply) => {
+    const { workstationId, lastConnectedAt } = req.body;
+    if (!workstationId || lastConnectedAt == null) {
+      reply.code(400);
+      return { error: 'workstationId and lastConnectedAt are required' };
+    }
+    const TEN_MINUTES = 10 * 60 * 1000;
+    const requiresPairing = Date.now() - lastConnectedAt > TEN_MINUTES;
+    return { requiresPairing };
+  });
+
   // Workstation registration — idempotent by localId
   // TODO: require Authorization header with valid token
   app.post<{

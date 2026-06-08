@@ -227,12 +227,22 @@ class PtyManager {
       cwd: this.currentPath,
       env: process.env
     });
+    this.navPty.onExit(({ exitCode }) => {
+      console.warn(`[pty] navPty exited (code=${exitCode}), restarting in 1s…`);
+      this.navPty = null;
+      setTimeout(() => {
+        if (!this.navPty) this.startNavPty();
+      }, 1e3);
+    });
   }
   // Injects a command into the navPty and resolves with its stdout.
   // Uses printf sentinels that appear on their own lines so they are
   // distinguishable from the shell echo of the command text.
   runNavCommand(cmd) {
-    if (!this.navPty) throw new Error("navPty is not started");
+    if (!this.navPty) {
+      console.warn("[pty] navPty was not running, starting now…");
+      this.startNavPty();
+    }
     const id = ++this.cmdCounter;
     const start = `__PNS${id}__`;
     const end = `__PNE${id}__`;
@@ -461,7 +471,7 @@ async function enterTrayMode() {
       const { code } = msg;
       if (pendingPairingCode && code === pendingPairingCode) {
         clearPairing();
-        sendToApi({ type: "PairingResult", accepted: true });
+        sendToApi({ type: "PairingResult", accepted: true, homeDirectory: HOME });
       } else {
         sendToApi({ type: "PairingResult", accepted: false });
       }

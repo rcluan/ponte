@@ -6,6 +6,7 @@ export interface LinkedWorkstation {
   workstationId: string;
   api: string; // HTTP base URL, e.g. http://192.168.1.27:3001
   homeDirectory: string;
+  lastConnectedAt?: number; // Unix ms — updated each session, used for reconnect gating
 }
 
 export async function getLinkedWorkstation(): Promise<LinkedWorkstation | null> {
