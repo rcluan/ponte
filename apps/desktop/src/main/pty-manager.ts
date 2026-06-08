@@ -35,13 +35,24 @@ export class PtyManager {
       cwd: this.currentPath,
       env: process.env as Record<string, string>,
     });
+
+    this.navPty.onExit(({ exitCode }) => {
+      console.warn(`[pty] navPty exited (code=${exitCode}), restarting in 1s…`);
+      this.navPty = null;
+      setTimeout(() => {
+        if (!this.navPty) this.startNavPty();
+      }, 1000);
+    });
   }
 
   // Injects a command into the navPty and resolves with its stdout.
   // Uses printf sentinels that appear on their own lines so they are
   // distinguishable from the shell echo of the command text.
   private runNavCommand(cmd: string): Promise<string> {
-    if (!this.navPty) throw new Error('navPty is not started');
+    if (!this.navPty) {
+      console.warn('[pty] navPty was not running, starting now…');
+      this.startNavPty();
+    }
 
     const id = ++this.cmdCounter;
     const start = `__PNS${id}__`;
