@@ -21,6 +21,7 @@ export default function BrowserScreen() {
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
   const [currentPath, setCurrentPath] = useState('');
   const [items, setItems] = useState<FileSystemItem[]>([]);
+  const [navigating, setNavigating] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [pathStack, setPathStack] = useState<string[]>([]);
   const [reconnecting, setReconnecting] = useState(false);
@@ -43,6 +44,7 @@ export default function BrowserScreen() {
     const unsubStatus = wsClient.onStatus((s) => {
       setStatus(s);
       if (s === 'connected') requestInitialListing();
+      if (s === 'disconnected') setNavigating(false);
     });
 
     const unsubMsg = wsClient.onMessage((msg) => {
@@ -50,6 +52,7 @@ export default function BrowserScreen() {
         const { path, items: newItems } = msg as DirectoryListingMessage;
         setCurrentPath(path);
         setItems(newItems);
+        setNavigating(false);
         setRefreshing(false);
         // Stamp lastConnectedAt once per session on first successful listing
         if (!stampedSession.current) {
@@ -93,11 +96,13 @@ export default function BrowserScreen() {
 
   function handleItemPress(item: FileSystemItem) {
     if (item.type !== 'dir') return;
+    setNavigating(true);
     setPathStack((prev) => [...prev, currentPath]);
     navigate(item.absolutePath);
   }
 
   function goBack() {
+    setNavigating(true);
     setPathStack((prev) => {
       const next = prev.slice(0, -1);
       const target = prev[prev.length - 1];
@@ -208,6 +213,7 @@ export default function BrowserScreen() {
           <TouchableOpacity
             style={styles.item}
             onPress={() => handleItemPress(item)}
+            disabled={navigating}
             activeOpacity={item.type === 'dir' ? 0.6 : 1}
           >
             <Text style={styles.itemIcon}>{item.type === 'dir' ? '📁' : '📄'}</Text>
@@ -225,6 +231,11 @@ export default function BrowserScreen() {
         }
         ListEmptyComponent={<Text style={styles.empty}>Empty directory</Text>}
       />
+      {navigating && (
+        <View style={styles.navOverlay}>
+          <ActivityIndicator color="#6366f1" size="large" />
+        </View>
+      )}
     </View>
   );
 }
@@ -276,4 +287,10 @@ const styles = StyleSheet.create({
   headerBtn: { padding: 8 },
   headerBtnText: { color: '#6366f1', fontSize: 15 },
   unlinkText: { color: '#94a3b8', fontSize: 13 },
+  navOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });
