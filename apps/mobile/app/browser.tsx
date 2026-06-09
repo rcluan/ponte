@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  StyleSheet,
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
+  ActionSheetIOS,
   ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
   Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { router, useNavigation } from 'expo-router';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import type { FileSystemItem } from '@ponte/shared';
-import type { DirectoryListingMessage } from '@ponte/shared';
+import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
 import { clearLinkedWorkstation, getLinkedWorkstation, saveLinkedWorkstation } from '../src/storage';
@@ -25,6 +30,7 @@ export default function BrowserScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [pathStack, setPathStack] = useState<string[]>([]);
   const [reconnecting, setReconnecting] = useState(false);
+  const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
 
@@ -54,7 +60,6 @@ export default function BrowserScreen() {
         setItems(newItems);
         setNavigating(false);
         setRefreshing(false);
-        // Stamp lastConnectedAt once per session on first successful listing
         if (!stampedSession.current) {
           stampedSession.current = true;
           getLinkedWorkstation().then((linked) => {
@@ -63,6 +68,13 @@ export default function BrowserScreen() {
         }
       } else if (msg.type === 'WorkstationDisconnected') {
         setStatus('disconnected');
+      } else if (msg.type === 'DeleteResult') {
+        const { path: deletedPath, success, error } = msg as DeleteResultMessage;
+        if (success) {
+          setItems((prev) => prev.filter((i) => i.absolutePath !== deletedPath));
+        } else {
+          Alert.alert('Delete failed', error ?? 'Unknown error');
+        }
       }
     });
 
@@ -95,10 +107,83 @@ export default function BrowserScreen() {
   }
 
   function handleItemPress(item: FileSystemItem) {
-    if (item.type !== 'dir') return;
-    setNavigating(true);
-    setPathStack((prev) => [...prev, currentPath]);
-    navigate(item.absolutePath);
+    if (item.type === 'dir') {
+      setNavigating(true);
+      setPathStack((prev) => [...prev, currentPath]);
+      navigate(item.absolutePath);
+    } else {
+      showFileActions(item);
+    }
+  }
+
+  function showFileActions(item: FileSystemItem) {
+    const options = ['Open', 'Share', 'Delete', 'Cancel'];
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, cancelButtonIndex: 3, destructiveButtonIndex: 2, title: item.name },
+        (index) => {
+          if (index === 0) handleOpen(item);
+          else if (index === 1) handleShare(item);
+          else if (index === 2) promptDelete(item);
+        },
+      );
+    } else {
+      Alert.alert(item.name, undefined, [
+        { text: 'Open', onPress: () => handleOpen(item) },
+        { text: 'Share', onPress: () => handleShare(item) },
+        { text: 'Delete', style: 'destructive', onPress: () => promptDelete(item) },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    }
+  }
+
+  async function downloadToCache(item: FileSystemItem): Promise<string> {
+    const linked = await getLinkedWorkstation();
+    if (!linked) throw new Error('Not linked to a workstation');
+    const url = `${linked.api}/workstations/${linked.workstationId}/files?path=${encodeURIComponent(item.absolutePath)}`;
+    const destUri = `${FileSystem.cacheDirectory}${encodeURIComponent(item.name)}`;
+    const result = await FileSystem.downloadAsync(url, destUri);
+    if (result.status !== 200) throw new Error(`Server returned ${result.status}`);
+    return result.uri;
+  }
+
+  async function handleOpen(item: FileSystemItem) {
+    setDownloadingFile(item.id);
+    try {
+      const uri = await downloadToCache(item);
+      router.push({ pathname: '/viewer', params: { uri, name: item.name } });
+    } catch (err) {
+      Alert.alert('Error', err instanceof Error ? err.message : String(err));
+    } finally {
+      setDownloadingFile(null);
+    }
+  }
+
+  async function handleShare(item: FileSystemItem) {
+    setDownloadingFile(item.id);
+    try {
+      const uri = await downloadToCache(item);
+      await Sharing.shareAsync(uri);
+    } catch (err) {
+      Alert.alert('Error', err instanceof Error ? err.message : String(err));
+    } finally {
+      setDownloadingFile(null);
+    }
+  }
+
+  function promptDelete(item: FileSystemItem) {
+    Alert.alert(
+      'Delete',
+      `Are you sure you want to delete "${item.name}"? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => wsClient.send({ type: 'DeleteRequest', path: item.absolutePath }),
+        },
+      ],
+    );
   }
 
   function goBack() {
@@ -141,15 +226,12 @@ export default function BrowserScreen() {
       });
 
       if (!res.ok) {
-        // API unreachable — try reconnecting anyway
         reconnectWs(linked.api, linked.workstationId);
         return;
       }
 
       const { requiresPairing } = (await res.json()) as { requiresPairing: boolean };
-
       if (requiresPairing) {
-        // Session expired — fresh pairing required
         router.replace('/link');
       } else {
         reconnectWs(linked.api, linked.workstationId);
@@ -164,6 +246,8 @@ export default function BrowserScreen() {
     stampedSession.current = false;
     wsClient.connect(api, workstationId);
   }
+
+  const busy = navigating || downloadingFile !== null;
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -213,8 +297,8 @@ export default function BrowserScreen() {
           <TouchableOpacity
             style={styles.item}
             onPress={() => handleItemPress(item)}
-            disabled={navigating}
-            activeOpacity={item.type === 'dir' ? 0.6 : 1}
+            disabled={busy}
+            activeOpacity={0.6}
           >
             <Text style={styles.itemIcon}>{item.type === 'dir' ? '📁' : '📄'}</Text>
             <Text style={[styles.itemName, item.type === 'file' && styles.itemFile]}>
@@ -231,9 +315,12 @@ export default function BrowserScreen() {
         }
         ListEmptyComponent={<Text style={styles.empty}>Empty directory</Text>}
       />
-      {navigating && (
+      {busy && (
         <View style={styles.navOverlay}>
           <ActivityIndicator color="#6366f1" size="large" />
+          {downloadingFile !== null && (
+            <Text style={styles.overlayText}>Downloading…</Text>
+          )}
         </View>
       )}
     </View>
@@ -268,7 +355,7 @@ const styles = StyleSheet.create({
   },
   itemIcon: { fontSize: 18, marginRight: 12 },
   itemName: { color: '#e2e8f0', fontSize: 15 },
-  itemFile: { color: '#64748b' },
+  itemFile: { color: '#94a3b8' },
   empty: { color: '#475569', textAlign: 'center', marginTop: 48, fontSize: 14 },
   subtitle: { color: '#64748b', fontSize: 14, textAlign: 'center' },
   offlineTitle: { color: '#e2e8f0', fontSize: 18, fontWeight: '600' },
@@ -292,5 +379,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 12,
   },
+  overlayText: { color: '#94a3b8', fontSize: 14 },
 });

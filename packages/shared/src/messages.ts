@@ -15,7 +15,11 @@ export type MessageType =
   | 'PairingRequest'
   | 'PairingChallenge'
   | 'PairingCodeSubmit'
-  | 'PairingResult';
+  | 'PairingResult'
+  | 'FileReadRequest'
+  | 'FileData'
+  | 'DeleteRequest'
+  | 'DeleteResult';
 
 export interface BaseMessage {
   type: MessageType;
@@ -108,6 +112,37 @@ export interface PairingResultMessage extends BaseMessage {
   homeDirectory?: string; // only present when accepted: true
 }
 
+// API → Desktop (via WS): request to read a file and return its content
+export interface FileReadRequestMessage extends BaseMessage {
+  type: 'FileReadRequest';
+  path: string;
+  requestId: string;
+}
+
+// Desktop → API (via WS): file content in response to FileReadRequest
+export interface FileDataMessage extends BaseMessage {
+  type: 'FileData';
+  path: string;
+  content: string; // base64-encoded bytes; empty string when error is set
+  mimeType: string;
+  requestId: string;
+  error?: string;
+}
+
+// Mobile → API → Desktop: delete a file at the given path
+export interface DeleteRequestMessage extends BaseMessage {
+  type: 'DeleteRequest';
+  path: string;
+}
+
+// Desktop → API → Mobile: outcome of a delete operation
+export interface DeleteResultMessage extends BaseMessage {
+  type: 'DeleteResult';
+  path: string;
+  success: boolean;
+  error?: string;
+}
+
 export type PonteMessage =
   | WorkstationConnectedMessage
   | WorkstationDisconnectedMessage
@@ -121,4 +156,8 @@ export type PonteMessage =
   | PairingRequestMessage
   | PairingChallengeMessage
   | PairingCodeSubmitMessage
-  | PairingResultMessage;
+  | PairingResultMessage
+  | FileReadRequestMessage
+  | FileDataMessage
+  | DeleteRequestMessage
+  | DeleteResultMessage;

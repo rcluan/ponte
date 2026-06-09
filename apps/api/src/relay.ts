@@ -8,7 +8,9 @@ import {
   disconnectMobile,
   getWorkstationSocket,
   getMobileSockets,
+  resolvePendingFileRequest,
 } from './store.js';
+import type { FileDataMessage } from '@ponte/shared';
 
 function send(socket: WebSocket, msg: PonteMessage): void {
   if (socket.readyState === socket.OPEN) {
@@ -65,6 +67,11 @@ function handleWorkstation(
     const msg = parseMessage(raw);
     if (!msg) {
       app.log.warn({ workstationId }, 'invalid JSON from workstation');
+      return;
+    }
+    // FileData is a response to a pending HTTP file-read request — resolve it, don't broadcast
+    if (msg.type === 'FileData') {
+      resolvePendingFileRequest(msg as FileDataMessage);
       return;
     }
     app.log.debug({ type: msg.type, workstationId }, 'workstation → mobile');

@@ -1,4 +1,5 @@
 import type { WebSocket } from '@fastify/websocket';
+import type { FileDataMessage } from '@ponte/shared';
 
 // Registered workstations (persisted across WS reconnects)
 interface WorkstationRecord {
@@ -56,4 +57,34 @@ export function getWorkstationSocket(workstationId: string): WebSocket | undefin
 
 export function getMobileSockets(workstationId: string): Set<WebSocket> {
   return mobileSockets.get(workstationId) ?? new Set();
+}
+
+// ── Pending file-read requests (HTTP→WS bridge) ───────────────────────────
+
+type PendingFileRequest = {
+  resolve: (msg: FileDataMessage) => void;
+  reject: (err: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+const pendingFileRequests = new Map<string, PendingFileRequest>();
+
+export function addPendingFileRequest(requestId: string, req: PendingFileRequest): void {
+  pendingFileRequests.set(requestId, req);
+}
+
+export function removePendingFileRequest(requestId: string): void {
+  pendingFileRequests.delete(requestId);
+}
+
+export function resolvePendingFileRequest(msg: FileDataMessage): void {
+  const pending = pendingFileRequests.get(msg.requestId);
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  pendingFileRequests.delete(msg.requestId);
+  if (msg.error) {
+    pending.reject(new Error(msg.error));
+  } else {
+    pending.resolve(msg);
+  }
 }

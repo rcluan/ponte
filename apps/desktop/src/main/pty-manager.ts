@@ -126,6 +126,10 @@ export class PtyManager {
     this.dirCache.clear();
   }
 
+  clearCacheForDirectory(dirPath: string): void {
+    this.dirCache.delete(dirPath);
+  }
+
   getCurrentPath(): string { return this.currentPath; }
   setCurrentPath(p: string): void { this.currentPath = p; }
 

@@ -15,6 +15,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="link" options={{ title: 'Link Workstation' }} />
         <Stack.Screen name="browser" options={{ title: 'Files' }} />
+        <Stack.Screen name="viewer" options={{ title: 'Preview' }} />
       </Stack>
     </>
   );

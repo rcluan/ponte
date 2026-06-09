@@ -1,5 +1,7 @@
 import { app, ipcMain, BrowserWindow } from 'electron';
 import os from 'os';
+import fsPromises from 'fs/promises';
+import nodePath from 'path';
 import { createAuthWindow, createQrCodeWindow, createPairingCodeWindow } from './windows.js';
 import { setupTray, destroyTray } from './tray.js';
 import { loadPersistedAuth, saveAuth, clearAuth, loginWithApi, getToken } from './auth.js';
@@ -7,7 +9,54 @@ import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './work
 import { PtyManager } from './pty-manager.js';
 import { connectToApi, disconnectFromApi, sendToApi, onApiMessage } from './ws-client.js';
 import { randomInt } from 'crypto';
-import type { NavigateRequestMessage, PairingCodeSubmitMessage } from '@ponte/shared';
+import type {
+  NavigateRequestMessage,
+  PairingCodeSubmitMessage,
+  FileReadRequestMessage,
+  DeleteRequestMessage,
+} from '@ponte/shared';
+
+const FILE_MAX_BYTES = 20 * 1024 * 1024; // 20 MB
+
+const MIME_TYPES: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.markdown': 'text/markdown',
+  '.json': 'application/json',
+  '.js': 'text/javascript',
+  '.ts': 'text/plain',
+  '.tsx': 'text/plain',
+  '.jsx': 'text/plain',
+  '.html': 'text/html',
+  '.htm': 'text/html',
+  '.css': 'text/css',
+  '.csv': 'text/csv',
+  '.xml': 'application/xml',
+  '.yaml': 'application/yaml',
+  '.yml': 'application/yaml',
+  '.sh': 'text/plain',
+  '.py': 'text/plain',
+  '.rb': 'text/plain',
+  '.go': 'text/plain',
+  '.rs': 'text/plain',
+  '.swift': 'text/plain',
+  '.kt': 'text/plain',
+  '.java': 'text/plain',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.zip': 'application/zip',
+  '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
+};
+
+function mimeTypeFor(filePath: string): string {
+  return MIME_TYPES[nodePath.extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+}
 
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
@@ -95,6 +144,49 @@ async function enterTrayMode(): Promise<void> {
         sendToApi({ type: 'DirectoryListing', path, items });
       } catch (err) {
         console.error(`[pty] navigateTo ${path} failed:`, err);
+      }
+    } else if (msg.type === 'FileReadRequest') {
+      const { path: filePath, requestId } = msg as FileReadRequestMessage;
+      try {
+        const stat = await fsPromises.stat(filePath);
+        if (stat.size > FILE_MAX_BYTES) {
+          const mb = Math.round(stat.size / 1024 / 1024);
+          sendToApi({
+            type: 'FileData',
+            path: filePath,
+            content: '',
+            mimeType: '',
+            requestId,
+            error: `File too large (${mb} MB). Maximum is 20 MB.`,
+          });
+          return;
+        }
+        const buf = await fsPromises.readFile(filePath);
+        sendToApi({
+          type: 'FileData',
+          path: filePath,
+          content: buf.toString('base64'),
+          mimeType: mimeTypeFor(filePath),
+          requestId,
+        });
+      } catch (err) {
+        sendToApi({
+          type: 'FileData',
+          path: filePath,
+          content: '',
+          mimeType: '',
+          requestId,
+          error: String(err),
+        });
+      }
+    } else if (msg.type === 'DeleteRequest') {
+      const { path: filePath } = msg as DeleteRequestMessage;
+      try {
+        await fsPromises.unlink(filePath);
+        ptyManager.clearCacheForDirectory(nodePath.dirname(filePath));
+        sendToApi({ type: 'DeleteResult', path: filePath, success: true });
+      } catch (err) {
+        sendToApi({ type: 'DeleteResult', path: filePath, success: false, error: String(err) });
       }
     } else if (msg.type === 'PairingRequest') {
       clearPairing();
