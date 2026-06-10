@@ -65,6 +65,7 @@ export const TERMINAL_HTML = `<!DOCTYPE html>
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         fit();
+        term.scrollToBottom();
         post({ type: 'resize', cols: term.cols, rows: term.rows });
       }, 100);
     }
