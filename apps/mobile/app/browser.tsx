@@ -95,15 +95,24 @@ export default function BrowserScreen() {
             )
           : undefined,
       headerRight: () => (
-        <Pressable onPress={handleUnlink} style={styles.headerBtn}>
-          <Text style={styles.unlinkText}>Unlink</Text>
-        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable onPress={openTerminal} style={styles.headerBtn}>
+            <Text style={styles.terminalIcon}>&gt;_</Text>
+          </Pressable>
+          <Pressable onPress={handleUnlink} style={styles.headerBtn}>
+            <Text style={styles.unlinkText}>Unlink</Text>
+          </Pressable>
+        </View>
       ),
     });
-  }, [pathStack]);
+  }, [pathStack, currentPath]);
 
   function navigate(path: string, forceRefresh = false) {
     wsClient.send({ type: 'NavigateRequest', path, forceRefresh });
+  }
+
+  function openTerminal() {
+    router.push({ pathname: '/terminal', params: { cwd: currentPath } });
   }
 
   function handleItemPress(item: FileSystemItem) {
@@ -373,6 +382,8 @@ const styles = StyleSheet.create({
   unlinkBtnText: { color: '#475569', fontSize: 13 },
   headerBtn: { padding: 8 },
   headerBtnText: { color: '#6366f1', fontSize: 15 },
+  headerRight: { flexDirection: 'row', alignItems: 'center' },
+  terminalIcon: { color: '#6366f1', fontSize: 16, fontFamily: 'monospace', fontWeight: '700' },
   unlinkText: { color: '#94a3b8', fontSize: 13 },
   navOverlay: {
     ...StyleSheet.absoluteFillObject,
