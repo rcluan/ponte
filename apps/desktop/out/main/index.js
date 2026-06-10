@@ -1,6 +1,7 @@
 "use strict";
 const electron = require("electron");
 const os = require("os");
+const fsPromises = require("fs/promises");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
@@ -209,7 +210,7 @@ function stripAnsi(str) {
 }
 class PtyManager {
   navPty = null;
-  claudePtys = /* @__PURE__ */ new Map();
+  terminalPtys = /* @__PURE__ */ new Map();
   dirCache = /* @__PURE__ */ new Map();
   // key: absolutePath
   currentPath;
@@ -299,31 +300,47 @@ ${end}`, contentStart);
   clearCache() {
     this.dirCache.clear();
   }
+  clearCacheForDirectory(dirPath) {
+    this.dirCache.delete(dirPath);
+  }
   getCurrentPath() {
     return this.currentPath;
   }
   setCurrentPath(p) {
     this.currentPath = p;
   }
-  // ── Claude PTYs (one per project path) ───────────────────────────────────
-  getClaudePty(path2) {
-    return this.claudePtys.get(path2);
+  // ── Terminal PTYs (one per mobile terminal session) ──────────────────────
+  startTerminal(sessionId, cwd, cols, rows, onData, onExit) {
+    const shell = process.env["SHELL"] ?? (process.platform === "win32" ? "powershell.exe" : "/bin/bash");
+    const term = pty.spawn(shell, [], {
+      name: "xterm-256color",
+      cols,
+      rows,
+      cwd,
+      env: process.env
+    });
+    term.onData(onData);
+    term.onExit(({ exitCode }) => {
+      this.terminalPtys.delete(sessionId);
+      onExit(exitCode);
+    });
+    this.terminalPtys.set(sessionId, term);
   }
-  setClaudePty(path2, p) {
-    this.claudePtys.set(path2, p);
+  writeToTerminal(sessionId, data) {
+    this.terminalPtys.get(sessionId)?.write(data);
   }
-  killClaudePty(path2) {
-    const p = this.claudePtys.get(path2);
-    if (p) {
+  resizeTerminal(sessionId, cols, rows) {
+    this.terminalPtys.get(sessionId)?.resize(cols, rows);
+  }
+  killTerminal(sessionId) {
+    const term = this.terminalPtys.get(sessionId);
+    if (term) {
       try {
-        p.kill();
+        term.kill();
       } catch {
       }
-      this.claudePtys.delete(path2);
+      this.terminalPtys.delete(sessionId);
     }
-  }
-  activeSessions() {
-    return [...this.claudePtys.keys()];
   }
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   killAll() {
@@ -334,27 +351,55 @@ ${end}`, contentStart);
       }
       this.navPty = null;
     }
-    for (const [path2, p] of this.claudePtys) {
+    for (const [sessionId, term] of this.terminalPtys) {
       try {
-        p.kill();
+        term.kill();
       } catch {
       }
-      this.claudePtys.delete(path2);
+      this.terminalPtys.delete(sessionId);
     }
   }
 }
+const INITIAL_RECONNECT_DELAY_MS = 1e3;
+const MAX_RECONNECT_DELAY_MS = 3e4;
 let socket = null;
+let currentUrl = null;
+let currentOnOpen;
+let reconnectTimer = null;
+let reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
+let intentionalDisconnect = false;
 const handlers = [];
 function onApiMessage(handler) {
   handlers.push(handler);
 }
 function connectToApi(url, onOpen) {
-  socket = new WebSocket(url);
-  socket.onopen = () => {
-    console.log("[ws] connected to API");
-    onOpen?.();
+  currentUrl = url;
+  currentOnOpen = onOpen;
+  intentionalDisconnect = false;
+  reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  open();
+}
+function open() {
+  if (!currentUrl) return;
+  const ws = new WebSocket(currentUrl);
+  socket = ws;
+  const handleDisconnect = () => {
+    if (socket !== ws) return;
+    socket = null;
+    scheduleReconnect();
   };
-  socket.onmessage = (event) => {
+  ws.onopen = () => {
+    if (socket !== ws) return;
+    console.log("[ws] connected to API");
+    reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
+    currentOnOpen?.();
+  };
+  ws.onmessage = (event) => {
+    if (socket !== ws) return;
     try {
       const msg = JSON.parse(event.data);
       for (const h of handlers) h(msg);
@@ -362,13 +407,27 @@ function connectToApi(url, onOpen) {
       console.error("[ws] failed to parse message:", err);
     }
   };
-  socket.onclose = () => {
+  ws.onclose = () => {
     console.log("[ws] disconnected from API");
-    socket = null;
+    handleDisconnect();
   };
-  socket.onerror = (err) => {
+  ws.onerror = (err) => {
     console.error("[ws] error:", err);
+    try {
+      ws.close();
+    } catch {
+    }
+    handleDisconnect();
   };
+}
+function scheduleReconnect() {
+  if (intentionalDisconnect || reconnectTimer) return;
+  console.log(`[ws] reconnecting to API in ${reconnectDelay}ms`);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    open();
+  }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_DELAY_MS);
 }
 function sendToApi(msg) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -378,8 +437,52 @@ function sendToApi(msg) {
   socket.send(JSON.stringify(msg));
 }
 function disconnectFromApi() {
+  intentionalDisconnect = true;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   socket?.close();
   socket = null;
+}
+const FILE_MAX_BYTES = 20 * 1024 * 1024;
+const MIME_TYPES = {
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".md": "text/markdown",
+  ".markdown": "text/markdown",
+  ".json": "application/json",
+  ".js": "text/javascript",
+  ".ts": "text/plain",
+  ".tsx": "text/plain",
+  ".jsx": "text/plain",
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".css": "text/css",
+  ".csv": "text/csv",
+  ".xml": "application/xml",
+  ".yaml": "application/yaml",
+  ".yml": "application/yaml",
+  ".sh": "text/plain",
+  ".py": "text/plain",
+  ".rb": "text/plain",
+  ".go": "text/plain",
+  ".rs": "text/plain",
+  ".swift": "text/plain",
+  ".kt": "text/plain",
+  ".java": "text/plain",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".zip": "application/zip",
+  ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4"
+};
+function mimeTypeFor(filePath) {
+  return MIME_TYPES[path.extname(filePath).toLowerCase()] ?? "application/octet-stream";
 }
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
@@ -458,6 +561,68 @@ async function enterTrayMode() {
       } catch (err) {
         console.error(`[pty] navigateTo ${path2} failed:`, err);
       }
+    } else if (msg.type === "FileReadRequest") {
+      const { path: filePath, requestId } = msg;
+      try {
+        const stat = await fsPromises.stat(filePath);
+        if (stat.size > FILE_MAX_BYTES) {
+          const mb = Math.round(stat.size / 1024 / 1024);
+          sendToApi({
+            type: "FileData",
+            path: filePath,
+            content: "",
+            mimeType: "",
+            requestId,
+            error: `File too large (${mb} MB). Maximum is 20 MB.`
+          });
+          return;
+        }
+        const buf = await fsPromises.readFile(filePath);
+        sendToApi({
+          type: "FileData",
+          path: filePath,
+          content: buf.toString("base64"),
+          mimeType: mimeTypeFor(filePath),
+          requestId
+        });
+      } catch (err) {
+        sendToApi({
+          type: "FileData",
+          path: filePath,
+          content: "",
+          mimeType: "",
+          requestId,
+          error: String(err)
+        });
+      }
+    } else if (msg.type === "DeleteRequest") {
+      const { path: filePath } = msg;
+      try {
+        await fsPromises.unlink(filePath);
+        ptyManager.clearCacheForDirectory(path.dirname(filePath));
+        sendToApi({ type: "DeleteResult", path: filePath, success: true });
+      } catch (err) {
+        sendToApi({ type: "DeleteResult", path: filePath, success: false, error: String(err) });
+      }
+    } else if (msg.type === "TerminalSessionStart") {
+      const { sessionId, cwd, cols, rows } = msg;
+      ptyManager.startTerminal(
+        sessionId,
+        cwd,
+        cols,
+        rows,
+        (data) => sendToApi({ type: "TerminalOutput", sessionId, data }),
+        (exitCode) => sendToApi({ type: "TerminalSessionEnd", sessionId, exitCode })
+      );
+    } else if (msg.type === "TerminalInput") {
+      const { sessionId, data } = msg;
+      ptyManager.writeToTerminal(sessionId, data);
+    } else if (msg.type === "TerminalResize") {
+      const { sessionId, cols, rows } = msg;
+      ptyManager.resizeTerminal(sessionId, cols, rows);
+    } else if (msg.type === "TerminalSessionStop") {
+      const { sessionId } = msg;
+      ptyManager.killTerminal(sessionId);
     } else if (msg.type === "PairingRequest") {
       clearPairing();
       pendingPairingCode = String(crypto.randomInt(1e5, 1e6)).padStart(6, "0");
