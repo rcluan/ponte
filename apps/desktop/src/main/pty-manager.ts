@@ -12,7 +12,7 @@ function stripAnsi(str: string): string {
 
 export class PtyManager {
   private navPty: IPty | null = null;
-  private claudePtys = new Map<string, IPty>();
+  private terminalPtys = new Map<string, IPty>();
   private dirCache = new Map<string, FileSystemItem[]>(); // key: absolutePath
   private currentPath: string;
   private cmdCounter = 0;
@@ -133,26 +133,51 @@ export class PtyManager {
   getCurrentPath(): string { return this.currentPath; }
   setCurrentPath(p: string): void { this.currentPath = p; }
 
-  // ── Claude PTYs (one per project path) ───────────────────────────────────
+  // ── Terminal PTYs (one per mobile terminal session) ──────────────────────
 
-  getClaudePty(path: string): IPty | undefined {
-    return this.claudePtys.get(path);
+  startTerminal(
+    sessionId: string,
+    cwd: string,
+    cols: number,
+    rows: number,
+    onData: (data: string) => void,
+    onExit: (exitCode: number) => void,
+  ): void {
+    const shell =
+      process.env['SHELL'] ??
+      (process.platform === 'win32' ? 'powershell.exe' : '/bin/bash');
+
+    const term = pty.spawn(shell, [], {
+      name: 'xterm-256color',
+      cols,
+      rows,
+      cwd,
+      env: process.env as Record<string, string>,
+    });
+
+    term.onData(onData);
+    term.onExit(({ exitCode }) => {
+      this.terminalPtys.delete(sessionId);
+      onExit(exitCode);
+    });
+
+    this.terminalPtys.set(sessionId, term);
   }
 
-  setClaudePty(path: string, p: IPty): void {
-    this.claudePtys.set(path, p);
+  writeToTerminal(sessionId: string, data: string): void {
+    this.terminalPtys.get(sessionId)?.write(data);
   }
 
-  killClaudePty(path: string): void {
-    const p = this.claudePtys.get(path);
-    if (p) {
-      try { p.kill(); } catch { /* already dead */ }
-      this.claudePtys.delete(path);
+  resizeTerminal(sessionId: string, cols: number, rows: number): void {
+    this.terminalPtys.get(sessionId)?.resize(cols, rows);
+  }
+
+  killTerminal(sessionId: string): void {
+    const term = this.terminalPtys.get(sessionId);
+    if (term) {
+      try { term.kill(); } catch { /* already dead */ }
+      this.terminalPtys.delete(sessionId);
     }
-  }
-
-  activeSessions(): string[] {
-    return [...this.claudePtys.keys()];
   }
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -162,9 +187,9 @@ export class PtyManager {
       try { this.navPty.kill(); } catch { /* already dead */ }
       this.navPty = null;
     }
-    for (const [path, p] of this.claudePtys) {
-      try { p.kill(); } catch { /* already dead */ }
-      this.claudePtys.delete(path);
+    for (const [sessionId, term] of this.terminalPtys) {
+      try { term.kill(); } catch { /* already dead */ }
+      this.terminalPtys.delete(sessionId);
     }
   }
 }

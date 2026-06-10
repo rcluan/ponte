@@ -14,6 +14,10 @@ import type {
   PairingCodeSubmitMessage,
   FileReadRequestMessage,
   DeleteRequestMessage,
+  TerminalSessionStartMessage,
+  TerminalSessionStopMessage,
+  TerminalInputMessage,
+  TerminalResizeMessage,
 } from '@ponte/shared';
 
 const FILE_MAX_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -188,6 +192,25 @@ async function enterTrayMode(): Promise<void> {
       } catch (err) {
         sendToApi({ type: 'DeleteResult', path: filePath, success: false, error: String(err) });
       }
+    } else if (msg.type === 'TerminalSessionStart') {
+      const { sessionId, cwd, cols, rows } = msg as TerminalSessionStartMessage;
+      ptyManager.startTerminal(
+        sessionId,
+        cwd,
+        cols,
+        rows,
+        (data) => sendToApi({ type: 'TerminalOutput', sessionId, data }),
+        (exitCode) => sendToApi({ type: 'TerminalSessionEnd', sessionId, exitCode }),
+      );
+    } else if (msg.type === 'TerminalInput') {
+      const { sessionId, data } = msg as TerminalInputMessage;
+      ptyManager.writeToTerminal(sessionId, data);
+    } else if (msg.type === 'TerminalResize') {
+      const { sessionId, cols, rows } = msg as TerminalResizeMessage;
+      ptyManager.resizeTerminal(sessionId, cols, rows);
+    } else if (msg.type === 'TerminalSessionStop') {
+      const { sessionId } = msg as TerminalSessionStopMessage;
+      ptyManager.killTerminal(sessionId);
     } else if (msg.type === 'PairingRequest') {
       clearPairing();
       pendingPairingCode = String(randomInt(100000, 1000000)).padStart(6, '0');

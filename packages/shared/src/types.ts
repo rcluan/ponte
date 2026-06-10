@@ -5,8 +5,6 @@ export interface FileSystemItem {
   absolutePath: string;
 }
 
-export type SessionState = 'idle' | 'starting' | 'waiting_input' | 'processing' | 'stopped';
-
 export interface Workstation {
   id: string;
   name: string;

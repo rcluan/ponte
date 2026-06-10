@@ -1,4 +1,4 @@
-import type { FileSystemItem, SessionState } from './types.js';
+import type { FileSystemItem } from './types.js';
 
 // All WebSocket message types exchanged between workstation ↔ API ↔ mobile
 
@@ -7,11 +7,12 @@ export type MessageType =
   | 'WorkstationDisconnected'
   | 'DirectoryListing'
   | 'NavigateRequest'
-  | 'ClaudeSessionStart'
-  | 'ClaudeSessionStop'
-  | 'ClaudeInput'
-  | 'ClaudeOutput'
-  | 'SessionStatus'
+  | 'TerminalSessionStart'
+  | 'TerminalSessionStop'
+  | 'TerminalSessionEnd'
+  | 'TerminalInput'
+  | 'TerminalOutput'
+  | 'TerminalResize'
   | 'PairingRequest'
   | 'PairingChallenge'
   | 'PairingCodeSubmit'
@@ -56,37 +57,48 @@ export interface DirectoryListingMessage extends BaseMessage {
   items: FileSystemItem[];
 }
 
-// Mobile → API → Desktop: start Claude Code in a directory
-export interface ClaudeSessionStartMessage extends BaseMessage {
-  type: 'ClaudeSessionStart';
-  path: string;
+// Mobile → API → Desktop: start a terminal session in a directory
+export interface TerminalSessionStartMessage extends BaseMessage {
+  type: 'TerminalSessionStart';
+  sessionId: string;
+  cwd: string;
+  cols: number;
+  rows: number;
 }
 
-// Mobile → API → Desktop: stop a Claude session
-export interface ClaudeSessionStopMessage extends BaseMessage {
-  type: 'ClaudeSessionStop';
-  path: string;
+// Mobile → API → Desktop: stop a terminal session
+export interface TerminalSessionStopMessage extends BaseMessage {
+  type: 'TerminalSessionStop';
+  sessionId: string;
 }
 
-// Mobile → API → Desktop: send input to Claude
-export interface ClaudeInputMessage extends BaseMessage {
-  type: 'ClaudeInput';
-  path: string;
-  text: string;
+// Desktop → API → Mobile: terminal process exited
+export interface TerminalSessionEndMessage extends BaseMessage {
+  type: 'TerminalSessionEnd';
+  sessionId: string;
+  exitCode?: number;
 }
 
-// Desktop → API → Mobile: output chunk from Claude
-export interface ClaudeOutputMessage extends BaseMessage {
-  type: 'ClaudeOutput';
-  path: string;
-  text: string;
+// Mobile → API → Desktop: input typed into the terminal
+export interface TerminalInputMessage extends BaseMessage {
+  type: 'TerminalInput';
+  sessionId: string;
+  data: string;
 }
 
-// Desktop → API → Mobile: Claude session state changed
-export interface SessionStatusMessage extends BaseMessage {
-  type: 'SessionStatus';
-  path: string;
-  status: SessionState;
+// Desktop → API → Mobile: output chunk from the terminal
+export interface TerminalOutputMessage extends BaseMessage {
+  type: 'TerminalOutput';
+  sessionId: string;
+  data: string;
+}
+
+// Mobile → API → Desktop: terminal viewport resized
+export interface TerminalResizeMessage extends BaseMessage {
+  type: 'TerminalResize';
+  sessionId: string;
+  cols: number;
+  rows: number;
 }
 
 // Mobile → API → Desktop: mobile wants to pair
@@ -148,11 +160,12 @@ export type PonteMessage =
   | WorkstationDisconnectedMessage
   | NavigateRequestMessage
   | DirectoryListingMessage
-  | ClaudeSessionStartMessage
-  | ClaudeSessionStopMessage
-  | ClaudeInputMessage
-  | ClaudeOutputMessage
-  | SessionStatusMessage
+  | TerminalSessionStartMessage
+  | TerminalSessionStopMessage
+  | TerminalSessionEndMessage
+  | TerminalInputMessage
+  | TerminalOutputMessage
+  | TerminalResizeMessage
   | PairingRequestMessage
   | PairingChallengeMessage
   | PairingCodeSubmitMessage
