@@ -18,6 +18,7 @@ import type {
   TerminalSessionStopMessage,
   TerminalInputMessage,
   TerminalResizeMessage,
+  EditorSessionStartMessage,
 } from '@ponte/shared';
 
 const FILE_MAX_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -211,6 +212,16 @@ async function enterTrayMode(): Promise<void> {
     } else if (msg.type === 'TerminalSessionStop') {
       const { sessionId } = msg as TerminalSessionStopMessage;
       ptyManager.killTerminal(sessionId);
+    } else if (msg.type === 'EditorSessionStart') {
+      const { sessionId, path: filePath, cols, rows } = msg as EditorSessionStartMessage;
+      ptyManager.startEditor(
+        sessionId,
+        filePath,
+        cols,
+        rows,
+        (data) => sendToApi({ type: 'TerminalOutput', sessionId, data }),
+        (exitCode, error) => sendToApi({ type: 'EditorSessionEnd', sessionId, exitCode, error }),
+      );
     } else if (msg.type === 'PairingRequest') {
       clearPairing();
       pendingPairingCode = String(randomInt(100000, 1000000)).padStart(6, '0');

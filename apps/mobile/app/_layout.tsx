@@ -16,6 +16,7 @@ export default function RootLayout() {
         <Stack.Screen name="link" options={{ title: 'Link Workstation' }} />
         <Stack.Screen name="browser" options={{ title: 'Files' }} />
         <Stack.Screen name="viewer" options={{ title: 'Preview' }} />
+        <Stack.Screen name="editor" options={{ title: 'Editor' }} />
         <Stack.Screen name="terminal" options={{ title: 'Terminal' }} />
       </Stack>
     </>

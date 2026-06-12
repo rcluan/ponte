@@ -21,6 +21,26 @@ import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
 import { clearLinkedWorkstation, getLinkedWorkstation, saveLinkedWorkstation } from '../src/storage';
 
+// Extensions that can't be meaningfully edited as text — these keep the
+// existing download-and-view (or share/delete) action sheet. Everything
+// else, including extensionless files like Makefile/Dockerfile, opens in
+// the terminal-based editor.
+const BINARY_EXTENSIONS = new Set([
+  '.pdf',
+  '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.webp', '.svg',
+  '.mp3', '.wav', '.flac', '.ogg', '.mp4', '.mov', '.avi', '.mkv', '.webm',
+  '.zip', '.tar', '.gz', '.bz2', '.7z', '.rar',
+  '.exe', '.dll', '.so', '.dylib', '.bin', '.dat',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+]);
+
+function isEditableFile(name: string): boolean {
+  const dot = name.lastIndexOf('.');
+  const ext = dot >= 0 ? name.slice(dot).toLowerCase() : '';
+  return !BINARY_EXTENSIONS.has(ext);
+}
+
 export default function BrowserScreen() {
   const navigation = useNavigation();
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
@@ -120,6 +140,8 @@ export default function BrowserScreen() {
       setNavigating(true);
       setPathStack((prev) => [...prev, currentPath]);
       navigate(item.absolutePath);
+    } else if (isEditableFile(item.name)) {
+      router.push({ pathname: '/editor', params: { path: item.absolutePath, name: item.name } });
     } else {
       showFileActions(item);
     }
@@ -306,6 +328,7 @@ export default function BrowserScreen() {
           <TouchableOpacity
             style={styles.item}
             onPress={() => handleItemPress(item)}
+            onLongPress={() => item.type === 'file' && showFileActions(item)}
             disabled={busy}
             activeOpacity={0.6}
           >

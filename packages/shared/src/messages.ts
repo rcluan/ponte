@@ -13,6 +13,8 @@ export type MessageType =
   | 'TerminalInput'
   | 'TerminalOutput'
   | 'TerminalResize'
+  | 'EditorSessionStart'
+  | 'EditorSessionEnd'
   | 'PairingRequest'
   | 'PairingChallenge'
   | 'PairingCodeSubmit'
@@ -101,6 +103,23 @@ export interface TerminalResizeMessage extends BaseMessage {
   rows: number;
 }
 
+// Mobile → API → Desktop: open a file in the workstation's terminal text editor
+export interface EditorSessionStartMessage extends BaseMessage {
+  type: 'EditorSessionStart';
+  sessionId: string;
+  path: string;
+  cols: number;
+  rows: number;
+}
+
+// Desktop → API → Mobile: editor process exited (file closed)
+export interface EditorSessionEndMessage extends BaseMessage {
+  type: 'EditorSessionEnd';
+  sessionId: string;
+  exitCode?: number;
+  error?: string;
+}
+
 // Mobile → API → Desktop: mobile wants to pair
 export interface PairingRequestMessage extends BaseMessage {
   type: 'PairingRequest';
@@ -166,6 +185,8 @@ export type PonteMessage =
   | TerminalInputMessage
   | TerminalOutputMessage
   | TerminalResizeMessage
+  | EditorSessionStartMessage
+  | EditorSessionEndMessage
   | PairingRequestMessage
   | PairingChallengeMessage
   | PairingCodeSubmitMessage
