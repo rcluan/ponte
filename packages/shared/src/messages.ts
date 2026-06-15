@@ -22,7 +22,9 @@ export type MessageType =
   | 'FileReadRequest'
   | 'FileData'
   | 'DeleteRequest'
-  | 'DeleteResult';
+  | 'DeleteResult'
+  | 'WorkstationInfoRequest'
+  | 'WorkstationInfo';
 
 export interface BaseMessage {
   type: MessageType;
@@ -174,6 +176,21 @@ export interface DeleteResultMessage extends BaseMessage {
   error?: string;
 }
 
+// Mobile → API → Desktop: request workstation OS/storage details
+export interface WorkstationInfoRequestMessage extends BaseMessage {
+  type: 'WorkstationInfoRequest';
+}
+
+// Desktop → API → Mobile: workstation OS/storage details
+export interface WorkstationInfoMessage extends BaseMessage {
+  type: 'WorkstationInfo';
+  hostname: string;
+  osName: string;       // e.g. "macOS", "Windows", "Ubuntu", "Red Hat Enterprise Linux"
+  osVersion: string;    // e.g. "14.5", "11", "22.04"
+  totalStorage: number;  // bytes
+  freeStorage: number;   // bytes
+}
+
 export type PonteMessage =
   | WorkstationConnectedMessage
   | WorkstationDisconnectedMessage
@@ -194,4 +211,6 @@ export type PonteMessage =
   | FileReadRequestMessage
   | FileDataMessage
   | DeleteRequestMessage
-  | DeleteResultMessage;
+  | DeleteResultMessage
+  | WorkstationInfoRequestMessage
+  | WorkstationInfoMessage;

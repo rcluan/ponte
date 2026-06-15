@@ -7,6 +7,7 @@ import { setupTray, destroyTray } from './tray.js';
 import { loadPersistedAuth, saveAuth, clearAuth, loginWithApi, getToken } from './auth.js';
 import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './workstation.js';
 import { PtyManager } from './pty-manager.js';
+import { getSystemInfo } from './system-info.js';
 import { connectToApi, disconnectFromApi, sendToApi, onApiMessage } from './ws-client.js';
 import { randomInt } from 'crypto';
 import type {
@@ -222,6 +223,8 @@ async function enterTrayMode(): Promise<void> {
         (data) => sendToApi({ type: 'TerminalOutput', sessionId, data }),
         (exitCode, error) => sendToApi({ type: 'EditorSessionEnd', sessionId, exitCode, error }),
       );
+    } else if (msg.type === 'WorkstationInfoRequest') {
+      sendToApi({ type: 'WorkstationInfo', ...getSystemInfo(HOME) });
     } else if (msg.type === 'PairingRequest') {
       clearPairing();
       pendingPairingCode = String(randomInt(100000, 1000000)).padStart(6, '0');
@@ -241,8 +244,6 @@ async function enterTrayMode(): Promise<void> {
       }
     }
   });
-
-  ptyManager.startNavPty();
 
   try {
     const items = await ptyManager.listDirectory(HOME);

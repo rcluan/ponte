@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { router, useNavigation } from 'expo-router';
@@ -19,7 +20,8 @@ import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { clearLinkedWorkstation, getLinkedWorkstation, saveLinkedWorkstation } from '../src/storage';
+import { getLinkedWorkstation, saveLinkedWorkstation, clearLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref } from '../src/storage';
+import type { ViewMode, SortField, SortDirection, SortPref } from '../src/storage';
 
 // Extensions that can't be meaningfully edited as text — these keep the
 // existing download-and-view (or share/delete) action sheet. Everything
@@ -41,8 +43,62 @@ function isEditableFile(name: string): boolean {
   return !BINARY_EXTENSIONS.has(ext);
 }
 
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex++;
+  }
+  return `${value.toFixed(1)} ${units[unitIndex]}`;
+}
+
+function formatDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function sortItems(items: FileSystemItem[], sort: SortPref): FileSystemItem[] {
+  return [...items].sort((a, b) => {
+    let cmp: number;
+    switch (sort.field) {
+      case 'size':
+        cmp = a.size - b.size;
+        break;
+      case 'createdAt':
+        cmp = a.createdAt - b.createdAt;
+        break;
+      case 'modifiedAt':
+        cmp = a.modifiedAt - b.modifiedAt;
+        break;
+      default:
+        cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        break;
+    }
+    return sort.direction === 'asc' ? cmp : -cmp;
+  });
+}
+
+const SORT_FIELDS: SortField[] = ['name', 'size', 'modifiedAt', 'createdAt'];
+const SORT_LABELS: Record<SortField, string> = {
+  name: 'Name',
+  size: 'Size',
+  createdAt: 'Date Created',
+  modifiedAt: 'Date Modified',
+};
+const SORT_DEFAULT_DIRECTION: Record<SortField, SortDirection> = {
+  name: 'asc',
+  size: 'desc',
+  createdAt: 'desc',
+  modifiedAt: 'desc',
+};
+
+const GRID_GAP = 10;
+
 export default function BrowserScreen() {
   const navigation = useNavigation();
+  const { width } = useWindowDimensions();
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
   const [currentPath, setCurrentPath] = useState('');
   const [items, setItems] = useState<FileSystemItem[]>([]);
@@ -51,8 +107,15 @@ export default function BrowserScreen() {
   const [pathStack, setPathStack] = useState<string[]>([]);
   const [reconnecting, setReconnecting] = useState(false);
   const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [sortPref, setSortPref] = useState<SortPref>({ field: 'name', direction: 'asc' });
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
+
+  useEffect(() => {
+    getViewMode().then(setViewMode);
+    getSortPref().then(setSortPref);
+  }, []);
 
   function requestInitialListing() {
     if (requestedInitial.current) return;
@@ -104,6 +167,48 @@ export default function BrowserScreen() {
     };
   }, []);
 
+  function toggleViewMode() {
+    setViewMode((prev) => {
+      const next: ViewMode = prev === 'list' ? 'grid' : 'list';
+      saveViewMode(next);
+      return next;
+    });
+  }
+
+  function selectSortField(field: SortField) {
+    setSortPref((prev) => {
+      const next: SortPref =
+        prev.field === field
+          ? { field, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+          : { field, direction: SORT_DEFAULT_DIRECTION[field] };
+      saveSortPref(next);
+      return next;
+    });
+  }
+
+  function openSortMenu() {
+    const labelFor = (f: SortField) =>
+      SORT_LABELS[f] + (sortPref.field === f ? (sortPref.direction === 'asc' ? '  ↑' : '  ↓') : '');
+
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [...SORT_FIELDS.map(labelFor), 'Cancel'], cancelButtonIndex: SORT_FIELDS.length, title: 'Sort by' },
+        (index) => {
+          if (index < SORT_FIELDS.length) selectSortField(SORT_FIELDS[index]);
+        },
+      );
+    } else {
+      Alert.alert('Sort by', undefined, [
+        ...SORT_FIELDS.map((f) => ({ text: labelFor(f), onPress: () => selectSortField(f) })),
+        { text: 'Cancel', style: 'cancel' as const },
+      ]);
+    }
+  }
+
+  function openWorkstationInfo() {
+    router.push('/workstation');
+  }
+
   useEffect(() => {
     navigation.setOptions({
       headerLeft:
@@ -119,13 +224,19 @@ export default function BrowserScreen() {
           <Pressable onPress={openTerminal} style={styles.headerBtn}>
             <Text style={styles.terminalIcon}>&gt;_</Text>
           </Pressable>
-          <Pressable onPress={handleUnlink} style={styles.headerBtn}>
-            <Text style={styles.unlinkText}>Unlink</Text>
+          <Pressable onPress={toggleViewMode} style={styles.headerBtn}>
+            <Text style={styles.headerIcon}>{viewMode === 'list' ? '▦' : '☰'}</Text>
+          </Pressable>
+          <Pressable onPress={openSortMenu} style={styles.headerBtn}>
+            <Text style={styles.headerIcon}>⇅</Text>
+          </Pressable>
+          <Pressable onPress={openWorkstationInfo} style={styles.headerBtn}>
+            <Text style={styles.headerIcon}>⚙</Text>
           </Pressable>
         </View>
       ),
     });
-  }, [pathStack, currentPath]);
+  }, [pathStack, currentPath, viewMode, sortPref]);
 
   function navigate(path: string, forceRefresh = false) {
     wsClient.send({ type: 'NavigateRequest', path, forceRefresh });
@@ -279,6 +390,49 @@ export default function BrowserScreen() {
   }
 
   const busy = navigating || downloadingFile !== null;
+  const sortedItems = useMemo(() => sortItems(items, sortPref), [items, sortPref]);
+  const numColumns = viewMode === 'grid' ? (width >= 600 ? 3 : 2) : 1;
+  const gridItemWidth = viewMode === 'grid' ? (width - (numColumns + 1) * GRID_GAP) / numColumns : 0;
+
+  function renderItem(item: FileSystemItem) {
+    if (viewMode === 'grid') {
+      return (
+        <TouchableOpacity
+          style={[styles.gridItem, { width: gridItemWidth }]}
+          onPress={() => handleItemPress(item)}
+          onLongPress={() => item.type === 'file' && showFileActions(item)}
+          disabled={busy}
+          activeOpacity={0.6}
+        >
+          <Text style={styles.gridIcon}>{item.type === 'dir' ? '📁' : '📄'}</Text>
+          <Text style={[styles.gridName, item.type === 'file' && styles.itemFile]} numberOfLines={2}>
+            {item.name}
+          </Text>
+          {item.type === 'file' && <Text style={styles.gridMeta}>{formatSize(item.size)}</Text>}
+        </TouchableOpacity>
+      );
+    }
+
+    return (
+      <TouchableOpacity
+        style={styles.item}
+        onPress={() => handleItemPress(item)}
+        onLongPress={() => item.type === 'file' && showFileActions(item)}
+        disabled={busy}
+        activeOpacity={0.6}
+      >
+        <Text style={styles.itemIcon}>{item.type === 'dir' ? '📁' : '📄'}</Text>
+        <View style={styles.itemTextWrap}>
+          <Text style={[styles.itemName, item.type === 'file' && styles.itemFile]} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <Text style={styles.itemMeta}>
+            {item.type === 'file' ? `${formatSize(item.size)} · ` : ''}{formatDate(item.modifiedAt)}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  }
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -322,22 +476,13 @@ export default function BrowserScreen() {
         {currentPath}
       </Text>
       <FlatList
-        data={items}
+        key={viewMode === 'grid' ? `grid-${numColumns}` : 'list'}
+        data={sortedItems}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.item}
-            onPress={() => handleItemPress(item)}
-            onLongPress={() => item.type === 'file' && showFileActions(item)}
-            disabled={busy}
-            activeOpacity={0.6}
-          >
-            <Text style={styles.itemIcon}>{item.type === 'dir' ? '📁' : '📄'}</Text>
-            <Text style={[styles.itemName, item.type === 'file' && styles.itemFile]}>
-              {item.name}
-            </Text>
-          </TouchableOpacity>
-        )}
+        numColumns={numColumns}
+        contentContainerStyle={viewMode === 'grid' ? styles.gridContent : undefined}
+        columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
+        renderItem={({ item }) => renderItem(item)}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -386,8 +531,10 @@ const styles = StyleSheet.create({
     borderBottomColor: '#1e293b',
   },
   itemIcon: { fontSize: 18, marginRight: 12 },
+  itemTextWrap: { flex: 1 },
   itemName: { color: '#e2e8f0', fontSize: 15 },
   itemFile: { color: '#94a3b8' },
+  itemMeta: { color: '#475569', fontSize: 12, marginTop: 2 },
   empty: { color: '#475569', textAlign: 'center', marginTop: 48, fontSize: 14 },
   subtitle: { color: '#64748b', fontSize: 14, textAlign: 'center' },
   offlineTitle: { color: '#e2e8f0', fontSize: 18, fontWeight: '600' },
@@ -406,8 +553,8 @@ const styles = StyleSheet.create({
   headerBtn: { padding: 8 },
   headerBtnText: { color: '#6366f1', fontSize: 15 },
   headerRight: { flexDirection: 'row', alignItems: 'center' },
+  headerIcon: { color: '#6366f1', fontSize: 18 },
   terminalIcon: { color: '#6366f1', fontSize: 16, fontFamily: 'monospace', fontWeight: '700' },
-  unlinkText: { color: '#94a3b8', fontSize: 13 },
   navOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
@@ -416,4 +563,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   overlayText: { color: '#94a3b8', fontSize: 14 },
+  gridContent: { padding: GRID_GAP, gap: GRID_GAP },
+  gridRow: { gap: GRID_GAP },
+  gridItem: {
+    aspectRatio: 1,
+    backgroundColor: '#1e293b',
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+    gap: 4,
+  },
+  gridIcon: { fontSize: 32 },
+  gridName: { color: '#e2e8f0', fontSize: 12, textAlign: 'center' },
+  gridMeta: { color: '#475569', fontSize: 11 },
 });

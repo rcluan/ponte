@@ -3,6 +3,9 @@ export interface FileSystemItem {
   name: string;
   type: 'dir' | 'file';
   absolutePath: string;
+  size: number;         // bytes; for directories this is the inode size, not recursive content size
+  createdAt: number;     // Unix ms
+  modifiedAt: number;    // Unix ms
 }
 
 export interface Workstation {
