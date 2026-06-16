@@ -104,3 +104,18 @@ export function disconnectFromApi(): void {
   socket?.close();
   socket = null;
 }
+
+// Force an immediate reconnect, bypassing any pending backoff timer. Used
+// after the OS resumes from sleep — timers don't fire while suspended, so the
+// existing reconnect-with-backoff may not have noticed the dropped connection.
+export function reconnectNow(): void {
+  if (intentionalDisconnect) return;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  reconnectDelay = INITIAL_RECONNECT_DELAY_MS;
+  socket?.close();
+  socket = null;
+  open();
+}

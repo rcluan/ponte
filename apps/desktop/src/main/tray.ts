@@ -8,6 +8,7 @@ let tray: Tray | null = null;
 
 interface TrayHandlers {
   onShowQrCode: () => void;
+  onToggleSleepBlocker: (enabled: boolean) => void;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -19,6 +20,13 @@ export function setupTray(handlers: TrayHandlers): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Show QR Code', click: handlers.onShowQrCode },
+      { type: 'separator' },
+      {
+        label: 'Prevent Sleep',
+        type: 'checkbox',
+        checked: false,
+        click: (item) => handlers.onToggleSleepBlocker(item.checked),
+      },
       { type: 'separator' },
       { label: 'Sign Out', click: handlers.onSignOut },
       { type: 'separator' },

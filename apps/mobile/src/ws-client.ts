@@ -4,19 +4,31 @@ export type ConnStatus = 'connecting' | 'connected' | 'disconnected';
 
 type MessageListener = (msg: PonteMessage) => void;
 type StatusListener = (status: ConnStatus) => void;
+type HibernatingListener = (hibernating: boolean) => void;
 
 let socket: WebSocket | null = null;
 let currentStatus: ConnStatus = 'disconnected';
+let isHibernating = false;
 const messageListeners: MessageListener[] = [];
 const statusListeners: StatusListener[] = [];
+const hibernatingListeners: HibernatingListener[] = [];
 
 function notifyStatus(status: ConnStatus): void {
   currentStatus = status;
   statusListeners.forEach((l) => l(status));
 }
 
+function notifyHibernating(value: boolean): void {
+  isHibernating = value;
+  hibernatingListeners.forEach((l) => l(value));
+}
+
 export function getStatus(): ConnStatus {
   return currentStatus;
+}
+
+export function getHibernating(): boolean {
+  return isHibernating;
 }
 
 function remove<T>(arr: T[], item: T): void {
@@ -26,6 +38,8 @@ function remove<T>(arr: T[], item: T): void {
 
 export function connect(api: string, workstationId: string): void {
   if (socket) socket.close();
+
+  isHibernating = false;
 
   const wsBase = api.replace(/^http/, 'ws');
   const url = `${wsBase}/ws?clientType=mobile&workstationId=${encodeURIComponent(workstationId)}`;
@@ -38,6 +52,20 @@ export function connect(api: string, workstationId: string): void {
   socket.onmessage = (e) => {
     try {
       const msg = JSON.parse(e.data as string) as PonteMessage;
+
+      // Intercept hibernate/wake signals before broadcasting to subscribers.
+      if (msg.type === 'WorkstationHibernating') {
+        notifyHibernating(true);
+        return;
+      }
+      // Clear hibernate flag on successful activity (machine is awake again).
+      // WorkstationDisconnected is intentionally NOT here — the relay sends it
+      // when the workstation socket drops, which also happens during sleep. We
+      // want to keep showing "sleeping" until the machine actually comes back.
+      if (msg.type === 'WorkstationConnected' || msg.type === 'DirectoryListing') {
+        if (isHibernating) notifyHibernating(false);
+      }
+
       messageListeners.forEach((l) => l(msg));
     } catch {}
   };
@@ -72,4 +100,9 @@ export function onMessage(listener: MessageListener): () => void {
 export function onStatus(listener: StatusListener): () => void {
   statusListeners.push(listener);
   return () => remove(statusListeners, listener);
+}
+
+export function onHibernating(listener: HibernatingListener): () => void {
+  hibernatingListeners.push(listener);
+  return () => remove(hibernatingListeners, listener);
 }

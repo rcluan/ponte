@@ -1,4 +1,4 @@
-import { app, ipcMain, BrowserWindow } from 'electron';
+import { app, ipcMain, BrowserWindow, powerMonitor, powerSaveBlocker } from 'electron';
 import os from 'os';
 import fsPromises from 'fs/promises';
 import nodePath from 'path';
@@ -8,7 +8,7 @@ import { loadPersistedAuth, saveAuth, clearAuth, loginWithApi, getToken } from '
 import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './workstation.js';
 import { PtyManager } from './pty-manager.js';
 import { getSystemInfo } from './system-info.js';
-import { connectToApi, disconnectFromApi, sendToApi, onApiMessage } from './ws-client.js';
+import { connectToApi, disconnectFromApi, sendToApi, onApiMessage, reconnectNow } from './ws-client.js';
 import { randomInt } from 'crypto';
 import type {
   NavigateRequestMessage,
@@ -67,6 +67,7 @@ function mimeTypeFor(filePath: string): string {
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
 let authWindow: BrowserWindow | null = null;
+let sleepBlockerId: number | null = null;
 let qrWindow: BrowserWindow | null = null;
 let pairingWindow: BrowserWindow | null = null;
 let pendingPairingCode: string | null = null;
@@ -104,7 +105,18 @@ async function enterTrayMode(): Promise<void> {
 
   setupTray({
     onShowQrCode: showQrCodeWindow,
+    onToggleSleepBlocker(enabled) {
+      if (enabled) {
+        sleepBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+        console.log('[sleep] sleep blocker started, id:', sleepBlockerId);
+      } else if (sleepBlockerId !== null) {
+        powerSaveBlocker.stop(sleepBlockerId);
+        console.log('[sleep] sleep blocker stopped');
+        sleepBlockerId = null;
+      }
+    },
     onSignOut() {
+      if (sleepBlockerId !== null) { powerSaveBlocker.stop(sleepBlockerId); sleepBlockerId = null; }
       ptyManager.killAll();
       clearAuth();
       disconnectFromApi();
@@ -112,6 +124,7 @@ async function enterTrayMode(): Promise<void> {
       showAuthWindow();
     },
     onClose() {
+      if (sleepBlockerId !== null) { powerSaveBlocker.stop(sleepBlockerId); sleepBlockerId = null; }
       ptyManager.killAll();
       clearAuth();
       disconnectFromApi();
@@ -140,6 +153,18 @@ async function enterTrayMode(): Promise<void> {
       shell: (process.env['SHELL'] ?? '/bin/bash').split('/').pop() as 'bash' | 'zsh',
       homeDirectory: HOME,
     });
+  });
+
+  // Best-effort: tell mobile the machine is sleeping before the OS suspends.
+  // On resume, force an immediate reconnect — OS timers don't fire during
+  // sleep so the regular backoff reconnect may never trigger.
+  powerMonitor.on('suspend', () => {
+    console.log('[power] suspend — notifying mobile');
+    sendToApi({ type: 'WorkstationHibernating', workstationId });
+  });
+  powerMonitor.on('resume', () => {
+    console.log('[power] resume — reconnecting to API');
+    reconnectNow();
   });
 
   onApiMessage(async (msg) => {

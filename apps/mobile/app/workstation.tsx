@@ -21,6 +21,7 @@ function formatBytes(bytes: number): string {
 export default function WorkstationScreen() {
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
   const [info, setInfo] = useState<WorkstationInfoMessage | null>(null);
+  const [hibernating, setHibernating] = useState(wsClient.getHibernating());
 
   useEffect(() => {
     if (wsClient.getStatus() === 'connected') {
@@ -40,9 +41,18 @@ export default function WorkstationScreen() {
       }
     });
 
+    const unsubHibernating = wsClient.onHibernating((h) => {
+      setHibernating(h);
+      // Machine just woke up — refresh info
+      if (!h && wsClient.getStatus() === 'connected') {
+        wsClient.send({ type: 'WorkstationInfoRequest' });
+      }
+    });
+
     return () => {
       unsubStatus();
       unsubMsg();
+      unsubHibernating();
     };
   }, []);
 
@@ -66,7 +76,12 @@ export default function WorkstationScreen() {
 
   return (
     <View style={styles.container}>
-      {status === 'disconnected' ? (
+      {hibernating ? (
+        <View style={styles.center}>
+          <Text style={styles.sleepIcon}>🌙</Text>
+          <Text style={styles.offline}>Workstation is sleeping</Text>
+        </View>
+      ) : status === 'disconnected' ? (
         <Text style={styles.offline}>Workstation offline — info unavailable</Text>
       ) : !info ? (
         <View style={styles.center}>
@@ -124,6 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   available: { color: '#475569', fontSize: 13, marginTop: 2 },
+  sleepIcon: { fontSize: 48, marginBottom: 8 },
   offline: { color: '#64748b', fontSize: 14, textAlign: 'center', marginTop: 48 },
   unlinkBtn: { padding: 12, alignItems: 'center' },
   unlinkBtnText: { color: '#ef4444', fontSize: 14, fontWeight: '600' },

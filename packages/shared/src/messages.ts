@@ -5,6 +5,7 @@ import type { FileSystemItem } from './types.js';
 export type MessageType =
   | 'WorkstationConnected'
   | 'WorkstationDisconnected'
+  | 'WorkstationHibernating'
   | 'DirectoryListing'
   | 'NavigateRequest'
   | 'TerminalSessionStart'
@@ -44,6 +45,14 @@ export interface WorkstationConnectedMessage extends BaseMessage {
 // Desktop → API: workstation goes offline
 export interface WorkstationDisconnectedMessage extends BaseMessage {
   type: 'WorkstationDisconnected';
+  workstationId: string;
+}
+
+// Desktop → API → Mobile: workstation's machine is about to sleep (best-effort,
+// sent on OS suspend). Distinct from WorkstationDisconnected so mobile can show
+// a "sleeping" state instead of "offline".
+export interface WorkstationHibernatingMessage extends BaseMessage {
+  type: 'WorkstationHibernating';
   workstationId: string;
 }
 
@@ -194,6 +203,7 @@ export interface WorkstationInfoMessage extends BaseMessage {
 export type PonteMessage =
   | WorkstationConnectedMessage
   | WorkstationDisconnectedMessage
+  | WorkstationHibernatingMessage
   | NavigateRequestMessage
   | DirectoryListingMessage
   | TerminalSessionStartMessage

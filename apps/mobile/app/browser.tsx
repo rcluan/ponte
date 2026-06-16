@@ -109,6 +109,7 @@ export default function BrowserScreen() {
   const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [sortPref, setSortPref] = useState<SortPref>({ field: 'name', direction: 'asc' });
+  const [hibernating, setHibernating] = useState(wsClient.getHibernating());
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
 
@@ -161,9 +162,12 @@ export default function BrowserScreen() {
       }
     });
 
+    const unsubHibernating = wsClient.onHibernating(setHibernating);
+
     return () => {
       unsubStatus();
       unsubMsg();
+      unsubHibernating();
     };
   }, []);
 
@@ -447,6 +451,16 @@ export default function BrowserScreen() {
     );
   }
 
+  if (hibernating) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.sleepIcon}>🌙</Text>
+        <Text style={styles.offlineTitle}>Workstation is sleeping</Text>
+        <Text style={styles.subtitle}>It will reconnect automatically when it wakes up</Text>
+      </View>
+    );
+  }
+
   if (status === 'disconnected') {
     return (
       <View style={styles.center}>
@@ -537,6 +551,7 @@ const styles = StyleSheet.create({
   itemMeta: { color: '#475569', fontSize: 12, marginTop: 2 },
   empty: { color: '#475569', textAlign: 'center', marginTop: 48, fontSize: 14 },
   subtitle: { color: '#64748b', fontSize: 14, textAlign: 'center' },
+  sleepIcon: { fontSize: 48, marginBottom: 8 },
   offlineTitle: { color: '#e2e8f0', fontSize: 18, fontWeight: '600' },
   button: {
     backgroundColor: '#6366f1',
