@@ -99,7 +99,7 @@ Message families:
 
 | Family | Messages | Purpose |
 | --- | --- | --- |
-| Presence | `WorkstationConnected`, `WorkstationDisconnected` | workstation comes online / the relay detects the socket closed |
+| Presence | `WorkstationConnected`, `WorkstationDisconnected`, `WorkstationHibernating` | workstation comes online / relay detects closed socket / machine is about to sleep |
 | Pairing | `PairingRequest`, `PairingChallenge`, `PairingCodeSubmit`, `PairingResult` | first-time linking via QR code + 6-digit code shown on the desktop |
 | Directory browsing | `NavigateRequest`, `DirectoryListing` | mobile asks for a path, desktop replies with `FileSystemItem[]` (cached per-directory, `forceRefresh` busts the cache) |
 | Terminal | `TerminalSessionStart/Stop/End`, `TerminalInput`, `TerminalOutput`, `TerminalResize` | full PTY session, multiplexed by `sessionId` |
@@ -205,6 +205,30 @@ on Windows, and `df -k` for POSIX storage). Also shows storage as a usage bar,
 and hosts the **Unlink workstation** action (clears the saved link and routes
 back to `/link`).
 
+### Sleep / hibernate handling
+
+When the workstation's machine goes to sleep, the desktop sends
+`WorkstationHibernating` (best-effort, via Electron `powerMonitor`'s
+`'suspend'` event) before the OS suspends. Mobile receives this and shows a
+distinct "🌙 Workstation is sleeping" screen — different from the "offline"
+screen shown when the connection is simply lost.
+
+When the machine wakes, the desktop calls `reconnectNow()` on the
+`'resume'` event, forcing an immediate fresh connection (bypassing the normal
+reconnect backoff — OS timers don't fire during sleep so the backoff may never
+trigger). The desktop resends `WorkstationConnected`, which clears the sleeping
+state on mobile and refreshes the directory listing and workstation info.
+
+One subtle design point: `WorkstationDisconnected` does **not** clear the
+sleeping flag on mobile. The API relay always broadcasts `WorkstationDisconnected`
+when the workstation socket closes, which also happens naturally during sleep.
+Only `WorkstationConnected` and `DirectoryListing` clear the flag, since those
+confirm the machine is actually awake and responsive.
+
+The tray menu has a **Prevent Sleep** checkbox that calls
+`powerSaveBlocker.start('prevent-app-suspension')` / `.stop()` to optionally
+block system sleep while Ponte is running.
+
 ## Running locally
 
 Requires Node ≥20, pnpm ≥9.
@@ -240,11 +264,6 @@ via turbo, after building `packages/shared`).
 - **Single workstation per mobile client**: `storage.ts` persists exactly one
   `LinkedWorkstation`. Multi-workstation support (saved list + switcher) is
   planned but not implemented.
-- **No hibernation handling**: if the workstation's machine sleeps, the OS
-  drops the TCP connection and the relay just sees a closed socket → mobile
-  gets `WorkstationDisconnected`, indistinguishable from "workstation is off"
-  or "network unreachable". Adding Electron `powerMonitor` suspend/resume
-  handling (with a distinct "hibernating" signal) is planned.
 - **`apps/desktop/out/`** is a built/tracked output directory with local
   drift unrelated to source changes — be careful not to accidentally commit
   stale build artifacts from it.
