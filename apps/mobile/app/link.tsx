@@ -43,7 +43,7 @@ export default function LinkScreen() {
             homeDirectory: result.homeDirectory ?? '',
             name: result.workstationName ?? scannedLink.workstationId,
           }).then(() => {
-            router.replace('/browser');
+            router.replace('/home');
           });
         } else {
           setErrorMsg('Incorrect code. Please try again.');

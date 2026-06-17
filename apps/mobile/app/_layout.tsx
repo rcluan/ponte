@@ -12,10 +12,8 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: '#0f172a' },
         }}
       >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="home" options={{ headerShown: false }} />
         <Stack.Screen name="link" options={{ title: 'Link Workstation' }} />
-        <Stack.Screen name="browser" options={{ title: 'Files' }} />
-        <Stack.Screen name="workstations" options={{ title: 'Workstations' }} />
         <Stack.Screen name="workstation" options={{ title: 'Workstation Info' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="viewer" options={{ title: 'Preview' }} />

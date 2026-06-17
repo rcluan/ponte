@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -6,15 +6,14 @@ import {
   FlatList,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router, useFocusEffect, useNavigation } from 'expo-router';
-import * as wsClient from '../src/ws-client';
+import { router, useFocusEffect } from 'expo-router';
+import * as wsClient from '../../src/ws-client';
 import {
   getLinkedWorkstations,
   getActiveWorkstationId,
@@ -23,8 +22,8 @@ import {
   removeLinkedWorkstation,
   getRemoveActivePreference,
   setRemoveActivePreference,
-} from '../src/storage';
-import type { LinkedWorkstation, RemoveActivePreference } from '../src/storage';
+} from '../../src/storage';
+import type { LinkedWorkstation, RemoveActivePreference } from '../../src/storage';
 
 function displayName(ws: LinkedWorkstation): string {
   return ws.customName ?? ws.name;
@@ -41,29 +40,16 @@ function formatLastSeen(ts?: number): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-export default function WorkstationsScreen() {
-  const navigation = useNavigation();
+export default function WorkstationsTab() {
   const [workstations, setWorkstations] = useState<LinkedWorkstation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Rename modal state
   const [renameTarget, setRenameTarget] = useState<LinkedWorkstation | null>(null);
   const [renameText, setRenameText] = useState('');
 
-  // Remove-active prompt state
   const [removeTarget, setRemoveTarget] = useState<LinkedWorkstation | null>(null);
   const [rememberChoice, setRememberChoice] = useState(false);
-
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <Pressable onPress={() => router.push('/settings')} style={styles.headerBtn}>
-          <Text style={styles.headerIcon}>⚙</Text>
-        </Pressable>
-      ),
-    });
-  }, []);
 
   useFocusEffect(useCallback(() => {
     load();
@@ -82,7 +68,7 @@ export default function WorkstationsScreen() {
     await setActiveWorkstationId(ws.workstationId);
     wsClient.disconnect();
     wsClient.connect(ws.api, ws.workstationId);
-    router.back();
+    router.navigate('/home');
   }
 
   function handlePress(ws: LinkedWorkstation) {
@@ -137,7 +123,6 @@ export default function WorkstationsScreen() {
       return;
     }
 
-    // Removing the active workstation — check preference
     const pref = await getRemoveActivePreference();
     const others = workstations.filter((w) => w.workstationId !== ws.workstationId);
 
@@ -146,14 +131,12 @@ export default function WorkstationsScreen() {
     } else if (pref === 'link-new') {
       await doLinkNew(ws);
     } else {
-      // 'ask' — show prompt
       setRemoveTarget(ws);
       setRememberChoice(false);
     }
   }
 
   async function doSwitch(removing: LinkedWorkstation, others: LinkedWorkstation[]) {
-    // Switch to the most recently used other workstation
     const next = [...others].sort((a, b) => (b.lastConnectedAt ?? 0) - (a.lastConnectedAt ?? 0))[0];
     await removeLinkedWorkstation(removing.workstationId);
     await switchTo(next);
@@ -309,8 +292,6 @@ export default function WorkstationsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0f172a' },
   center: { flex: 1, backgroundColor: '#0f172a', justifyContent: 'center', alignItems: 'center' },
-  headerBtn: { padding: 8 },
-  headerIcon: { color: '#6366f1', fontSize: 18 },
 
   row: {
     flexDirection: 'row',
@@ -337,7 +318,6 @@ const styles = StyleSheet.create({
   },
   addBtnText: { color: '#6366f1', fontSize: 15, fontWeight: '600' },
 
-  // Modals
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -345,13 +325,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  modal: {
-    backgroundColor: '#1e293b',
-    borderRadius: 16,
-    padding: 24,
-    width: '100%',
-    gap: 16,
-  },
+  modal: { backgroundColor: '#1e293b', borderRadius: 16, padding: 24, width: '100%', gap: 16 },
   modalTitle: { color: '#e2e8f0', fontSize: 17, fontWeight: '700' },
   modalBody: { color: '#94a3b8', fontSize: 14, lineHeight: 20 },
   input: {
@@ -375,23 +349,13 @@ const styles = StyleSheet.create({
   modalBtnText: { color: '#94a3b8', fontSize: 15, fontWeight: '600' },
   modalBtnPrimaryText: { color: '#fff' },
 
-  choiceBtn: {
-    padding: 14,
-    backgroundColor: '#0f172a',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
+  choiceBtn: { padding: 14, backgroundColor: '#0f172a', borderRadius: 8, alignItems: 'center' },
   choiceBtnText: { color: '#e2e8f0', fontSize: 15 },
 
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#475569',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: 20, height: 20, borderRadius: 4, borderWidth: 1.5,
+    borderColor: '#475569', justifyContent: 'center', alignItems: 'center',
   },
   checkboxChecked: { backgroundColor: '#6366f1', borderColor: '#6366f1' },
   checkmark: { color: '#fff', fontSize: 12, fontWeight: '700' },

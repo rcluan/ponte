@@ -108,7 +108,7 @@ export default function WorkstationScreen() {
           wsClient.disconnect();
           const ws = await getLinkedWorkstation();
           if (ws) await removeLinkedWorkstation(ws.workstationId);
-          router.replace('/workstations');
+          router.back();
         },
       },
     ]);

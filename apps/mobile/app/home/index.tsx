@@ -9,6 +9,7 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -18,15 +19,22 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
-import * as wsClient from '../src/ws-client';
-import type { ConnStatus } from '../src/ws-client';
-import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref, getShowHidden, saveShowHidden } from '../src/storage';
-import type { ViewMode, SortField, SortDirection, SortPref } from '../src/storage';
+import * as wsClient from '../../src/ws-client';
+import type { ConnStatus } from '../../src/ws-client';
+import {
+  getLinkedWorkstation,
+  getLinkedWorkstations,
+  updateLinkedWorkstation,
+  removeLinkedWorkstation,
+  getViewMode,
+  saveViewMode,
+  getSortPref,
+  saveSortPref,
+  getShowHidden,
+  saveShowHidden,
+} from '../../src/storage';
+import type { ViewMode, SortField, SortDirection, SortPref } from '../../src/storage';
 
-// Extensions that can't be meaningfully edited as text — these keep the
-// existing download-and-view (or share/delete) action sheet. Everything
-// else, including extensionless files like Makefile/Dockerfile, opens in
-// the terminal-based editor.
 const BINARY_EXTENSIONS = new Set([
   '.pdf',
   '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.webp', '.svg',
@@ -63,18 +71,10 @@ function sortItems(items: FileSystemItem[], sort: SortPref): FileSystemItem[] {
   return [...items].sort((a, b) => {
     let cmp: number;
     switch (sort.field) {
-      case 'size':
-        cmp = a.size - b.size;
-        break;
-      case 'createdAt':
-        cmp = a.createdAt - b.createdAt;
-        break;
-      case 'modifiedAt':
-        cmp = a.modifiedAt - b.modifiedAt;
-        break;
-      default:
-        cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-        break;
+      case 'size': cmp = a.size - b.size; break;
+      case 'createdAt': cmp = a.createdAt - b.createdAt; break;
+      case 'modifiedAt': cmp = a.modifiedAt - b.modifiedAt; break;
+      default: cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); break;
     }
     return sort.direction === 'asc' ? cmp : -cmp;
   });
@@ -82,21 +82,15 @@ function sortItems(items: FileSystemItem[], sort: SortPref): FileSystemItem[] {
 
 const SORT_FIELDS: SortField[] = ['name', 'size', 'modifiedAt', 'createdAt'];
 const SORT_LABELS: Record<SortField, string> = {
-  name: 'Name',
-  size: 'Size',
-  createdAt: 'Date Created',
-  modifiedAt: 'Date Modified',
+  name: 'Name', size: 'Size', createdAt: 'Date Created', modifiedAt: 'Date Modified',
 };
 const SORT_DEFAULT_DIRECTION: Record<SortField, SortDirection> = {
-  name: 'asc',
-  size: 'desc',
-  createdAt: 'desc',
-  modifiedAt: 'desc',
+  name: 'asc', size: 'desc', createdAt: 'desc', modifiedAt: 'desc',
 };
 
 const GRID_GAP = 10;
 
-export default function BrowserScreen() {
+export default function WorkstationTab() {
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
@@ -111,6 +105,7 @@ export default function BrowserScreen() {
   const [sortPref, setSortPref] = useState<SortPref>({ field: 'name', direction: 'asc' });
   const [showHidden, setShowHidden] = useState(false);
   const [hibernating, setHibernating] = useState(wsClient.getHibernating());
+  const [searchQuery, setSearchQuery] = useState('');
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
   const connectionVersion = useRef(wsClient.getVersion());
@@ -121,9 +116,6 @@ export default function BrowserScreen() {
     getShowHidden().then(setShowHidden);
   }, []);
 
-  // Reset browser state when the user switches to a different workstation.
-  // useFocusEffect fires every time this screen gains focus, including when
-  // navigating back from the workstations screen after a switch.
   useFocusEffect(useCallback(() => {
     const v = wsClient.getVersion();
     if (v !== connectionVersion.current) {
@@ -135,10 +127,18 @@ export default function BrowserScreen() {
       setPathStack([]);
       setNavigating(false);
       setDownloadingFile(null);
+      setSearchQuery('');
     }
     if (wsClient.getStatus() === 'connected' && !requestedInitial.current) {
       requestInitialListing();
     }
+    // Reflect active workstation name in tab label and header title
+    getLinkedWorkstation().then((linked) => {
+      if (linked) {
+        const name = linked.customName ?? linked.name;
+        navigation.setOptions({ tabBarLabel: name, title: name });
+      }
+    });
   }, []));
 
   function requestInitialListing() {
@@ -165,6 +165,7 @@ export default function BrowserScreen() {
         const { path, items: newItems } = msg as DirectoryListingMessage;
         setCurrentPath(path);
         setItems(newItems);
+        setSearchQuery('');
         setNavigating(false);
         setRefreshing(false);
         if (!stampedSession.current) {
@@ -194,12 +195,35 @@ export default function BrowserScreen() {
     };
   }, []);
 
-  function toggleViewMode() {
-    setViewMode((prev) => {
-      const next: ViewMode = prev === 'list' ? 'grid' : 'list';
-      saveViewMode(next);
-      return next;
+  // Update header whenever path stack or current path changes
+  useEffect(() => {
+    navigation.setOptions({
+      headerLeft:
+        pathStack.length > 0
+          ? () => (
+              <Pressable onPress={goBack} style={styles.headerBtn}>
+                <Text style={styles.headerBtnText}>←  Back</Text>
+              </Pressable>
+            )
+          : undefined,
+      headerRight: () => (
+        <View style={styles.headerRight}>
+          <Pressable
+            onPress={() => router.push({ pathname: '/terminal', params: { cwd: currentPath } })}
+            style={styles.headerBtn}
+          >
+            <Text style={styles.terminalIcon}>&gt;_</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/settings')} style={styles.headerBtn}>
+            <Text style={styles.headerIcon}>⚙</Text>
+          </Pressable>
+        </View>
+      ),
     });
+  }, [pathStack, currentPath]);
+
+  function navigate(path: string, forceRefresh = false) {
+    wsClient.send({ type: 'NavigateRequest', path, forceRefresh });
   }
 
   function selectSortField(field: SortField) {
@@ -244,45 +268,22 @@ export default function BrowserScreen() {
     }
   }
 
-  function openWorkstationInfo() {
-    router.push('/workstations');
-  }
-
-  useEffect(() => {
-    navigation.setOptions({
-      headerLeft:
-        pathStack.length > 0
-          ? () => (
-              <Pressable onPress={goBack} style={styles.headerBtn}>
-                <Text style={styles.headerBtnText}>←  Back</Text>
-              </Pressable>
-            )
-          : undefined,
-      headerRight: () => (
-        <View style={styles.headerRight}>
-          <Pressable onPress={openTerminal} style={styles.headerBtn}>
-            <Text style={styles.terminalIcon}>&gt;_</Text>
-          </Pressable>
-          <Pressable onPress={toggleViewMode} style={styles.headerBtn}>
-            <Text style={styles.headerIcon}>{viewMode === 'list' ? '▦' : '☰'}</Text>
-          </Pressable>
-          <Pressable onPress={openSortMenu} style={styles.headerBtn}>
-            <Text style={styles.headerIcon}>⇅</Text>
-          </Pressable>
-          <Pressable onPress={openWorkstationInfo} style={styles.headerBtn}>
-            <Text style={styles.headerIcon}>⚙</Text>
-          </Pressable>
-        </View>
-      ),
-    });
-  }, [pathStack, currentPath, viewMode, sortPref]);
-
-  function navigate(path: string, forceRefresh = false) {
-    wsClient.send({ type: 'NavigateRequest', path, forceRefresh });
-  }
-
-  function openTerminal() {
-    router.push({ pathname: '/terminal', params: { cwd: currentPath } });
+  function openDisplayMenu() {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: ['Grid', 'List', 'Cancel'], cancelButtonIndex: 2, title: 'Display' },
+        (index) => {
+          if (index === 0) { setViewMode('grid'); saveViewMode('grid'); }
+          else if (index === 1) { setViewMode('list'); saveViewMode('list'); }
+        },
+      );
+    } else {
+      Alert.alert('Display', undefined, [
+        { text: 'Grid', onPress: () => { setViewMode('grid'); saveViewMode('grid'); } },
+        { text: 'List', onPress: () => { setViewMode('list'); saveViewMode('list'); } },
+        { text: 'Cancel', style: 'cancel' as const },
+      ]);
+    }
   }
 
   function handleItemPress(item: FileSystemItem) {
@@ -386,7 +387,12 @@ export default function BrowserScreen() {
     wsClient.disconnect();
     const linked = await getLinkedWorkstation();
     if (linked) await removeLinkedWorkstation(linked.workstationId);
-    router.replace('/workstations');
+    const remaining = await getLinkedWorkstations();
+    if (remaining.length === 0) {
+      router.replace('/link');
+    } else {
+      router.navigate('/home/workstations');
+    }
   }
 
   async function handleReconnect() {
@@ -430,10 +436,14 @@ export default function BrowserScreen() {
   }
 
   const busy = navigating || downloadingFile !== null;
-  const sortedItems = useMemo(() => {
+  const filteredItems = useMemo(() => {
     const visible = showHidden ? items : items.filter((i) => !i.name.startsWith('.'));
-    return sortItems(visible, sortPref);
-  }, [items, sortPref, showHidden]);
+    const sorted = sortItems(visible, sortPref);
+    if (!searchQuery.trim()) return sorted;
+    const q = searchQuery.toLowerCase();
+    return sorted.filter((i) => i.name.toLowerCase().includes(q));
+  }, [items, sortPref, showHidden, searchQuery]);
+
   const numColumns = viewMode === 'grid' ? (width >= 600 ? 3 : 2) : 1;
   const gridItemWidth = viewMode === 'grid' ? (width - (numColumns + 1) * GRID_GAP) / numColumns : 0;
 
@@ -477,7 +487,7 @@ export default function BrowserScreen() {
     );
   }
 
-  // ── Render ───────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────
 
   if (status === 'connecting' || (status === 'connected' && !currentPath)) {
     return (
@@ -525,32 +535,51 @@ export default function BrowserScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.pathBar} numberOfLines={1}>
-        {currentPath}
-      </Text>
+      {/* Sub-header: search + sort + display */}
+      <View style={styles.subHeader}>
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search"
+            placeholderTextColor="#475569"
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+          />
+        </View>
+        <TouchableOpacity style={styles.subBtn} onPress={openSortMenu} activeOpacity={0.7}>
+          <Text style={styles.subBtnText}>⇅</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.subBtn} onPress={openDisplayMenu} activeOpacity={0.7}>
+          <Text style={styles.subBtnText}>Display ▾</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.pathBar} numberOfLines={1}>{currentPath}</Text>
+
       <FlatList
         key={viewMode === 'grid' ? `grid-${numColumns}` : 'list'}
-        data={sortedItems}
+        data={filteredItems}
         keyExtractor={(item) => item.id}
         numColumns={numColumns}
         contentContainerStyle={viewMode === 'grid' ? styles.gridContent : undefined}
         columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
         renderItem={({ item }) => renderItem(item)}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor="#6366f1"
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#6366f1" />
         }
-        ListEmptyComponent={<Text style={styles.empty}>Empty directory</Text>}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {searchQuery.trim() ? 'No matches' : 'Empty directory'}
+          </Text>
+        }
       />
+
       {busy && (
         <View style={styles.navOverlay}>
           <ActivityIndicator color="#6366f1" size="large" />
-          {downloadingFile !== null && (
-            <Text style={styles.overlayText}>Downloading…</Text>
-          )}
+          {downloadingFile !== null && <Text style={styles.overlayText}>Downloading…</Text>}
         </View>
       )}
     </View>
@@ -567,13 +596,46 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 16,
   },
-  pathBar: {
+
+  // Sub-header
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#1e293b',
-    color: '#64748b',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#334155',
+  },
+  searchContainer: {
+    flex: 1,
+    backgroundColor: '#0f172a',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  searchInput: {
+    color: '#e2e8f0',
+    fontSize: 14,
+  },
+  subBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: '#0f172a',
+    borderRadius: 8,
+  },
+  subBtnText: { color: '#94a3b8', fontSize: 13, fontWeight: '500' },
+
+  pathBar: {
+    backgroundColor: '#0f172a',
+    color: '#475569',
     fontSize: 11,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
     fontFamily: 'monospace',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#1e293b',
   },
   item: {
     flexDirection: 'row',
