@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { LinkView } from '../../src/LinkView';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { FileSystemItem } from '@ponte/shared';
@@ -106,6 +107,7 @@ export default function WorkstationTab() {
   const [showHidden, setShowHidden] = useState(false);
   const [hibernating, setHibernating] = useState(wsClient.getHibernating());
   const [searchQuery, setSearchQuery] = useState('');
+  const [hasLinked, setHasLinked] = useState<boolean | null>(null); // null = checking
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
   const connectionVersion = useRef(wsClient.getVersion());
@@ -129,14 +131,17 @@ export default function WorkstationTab() {
       setDownloadingFile(null);
       setSearchQuery('');
     }
-    if (wsClient.getStatus() === 'connected' && !requestedInitial.current) {
-      requestInitialListing();
-    }
-    // Reflect active workstation name in tab label and header title
     getLinkedWorkstation().then((linked) => {
-      if (linked) {
-        const name = linked.customName ?? linked.name;
-        navigation.setOptions({ tabBarLabel: name, title: name });
+      if (!linked) {
+        setHasLinked(false);
+        navigation.setOptions({ tabBarLabel: 'Workstation', title: 'Workstation' });
+        return;
+      }
+      setHasLinked(true);
+      const name = linked.customName ?? linked.name;
+      navigation.setOptions({ tabBarLabel: name, title: name });
+      if (wsClient.getStatus() === 'connected' && !requestedInitial.current) {
+        requestInitialListing();
       }
     });
   }, []));
@@ -149,6 +154,17 @@ export default function WorkstationTab() {
         wsClient.send({ type: 'NavigateRequest', path: linked.homeDirectory });
       }
     });
+  }
+
+  async function handleLinked() {
+    requestedInitial.current = false;
+    stampedSession.current = false;
+    const linked = await getLinkedWorkstation();
+    if (!linked) return;
+    setHasLinked(true);
+    const name = linked.customName ?? linked.name;
+    navigation.setOptions({ tabBarLabel: name, title: name });
+    requestInitialListing();
   }
 
   useEffect(() => {
@@ -195,11 +211,11 @@ export default function WorkstationTab() {
     };
   }, []);
 
-  // Update header whenever path stack or current path changes
+  // Update header whenever path stack, current path, or link state changes
   useEffect(() => {
     navigation.setOptions({
       headerLeft:
-        pathStack.length > 0
+        hasLinked && pathStack.length > 0
           ? () => (
               <Pressable onPress={goBack} style={styles.headerBtn}>
                 <Text style={styles.headerBtnText}>←  Back</Text>
@@ -208,19 +224,21 @@ export default function WorkstationTab() {
           : undefined,
       headerRight: () => (
         <View style={styles.headerRight}>
-          <Pressable
-            onPress={() => router.push({ pathname: '/terminal', params: { cwd: currentPath } })}
-            style={styles.headerBtn}
-          >
-            <Text style={styles.terminalIcon}>&gt;_</Text>
-          </Pressable>
+          {hasLinked && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/terminal', params: { cwd: currentPath } })}
+              style={styles.headerBtn}
+            >
+              <Text style={styles.terminalIcon}>&gt;_</Text>
+            </Pressable>
+          )}
           <Pressable onPress={() => router.push('/settings')} style={styles.headerBtn}>
             <Text style={styles.headerIcon}>⚙</Text>
           </Pressable>
         </View>
       ),
     });
-  }, [pathStack, currentPath]);
+  }, [pathStack, currentPath, hasLinked]);
 
   function navigate(path: string, forceRefresh = false) {
     wsClient.send({ type: 'NavigateRequest', path, forceRefresh });
@@ -389,7 +407,13 @@ export default function WorkstationTab() {
     if (linked) await removeLinkedWorkstation(linked.workstationId);
     const remaining = await getLinkedWorkstations();
     if (remaining.length === 0) {
-      router.replace('/link');
+      setHasLinked(false);
+      setCurrentPath('');
+      setItems([]);
+      setPathStack([]);
+      requestedInitial.current = false;
+      stampedSession.current = false;
+      navigation.setOptions({ tabBarLabel: 'Workstation', title: 'Workstation' });
     } else {
       router.navigate('/home/workstations');
     }
@@ -488,6 +512,18 @@ export default function WorkstationTab() {
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
+
+  if (hasLinked === null) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color="#6366f1" size="large" />
+      </View>
+    );
+  }
+
+  if (hasLinked === false) {
+    return <LinkView onLinked={handleLinked} />;
+  }
 
   if (status === 'connecting' || (status === 'connected' && !currentPath)) {
     return (

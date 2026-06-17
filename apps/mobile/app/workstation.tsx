@@ -13,7 +13,14 @@ import { router } from 'expo-router';
 import type { WorkstationInfoMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation } from '../src/storage';
+import {
+  getLinkedWorkstation,
+  getLinkedWorkstations,
+  updateLinkedWorkstation,
+  removeLinkedWorkstation,
+  setActiveWorkstationId,
+  getRemoveActivePreference,
+} from '../src/storage';
 import type { LinkedWorkstation } from '../src/storage';
 
 function formatBytes(bytes: number): string {
@@ -108,7 +115,52 @@ export default function WorkstationScreen() {
           wsClient.disconnect();
           const ws = await getLinkedWorkstation();
           if (ws) await removeLinkedWorkstation(ws.workstationId);
-          router.back();
+
+          const remaining = await getLinkedWorkstations();
+          if (remaining.length === 0) {
+            wsClient.bumpVersion();
+            router.back();
+            return;
+          }
+
+          const pref = await getRemoveActivePreference();
+
+          if (pref === 'switch') {
+            const next = [...remaining].sort(
+              (a, b) => (b.lastConnectedAt ?? 0) - (a.lastConnectedAt ?? 0),
+            )[0];
+            wsClient.bumpVersion();
+            await setActiveWorkstationId(next.workstationId);
+            wsClient.connect(next.api, next.workstationId);
+            router.navigate('/home');
+          } else if (pref === 'link-new') {
+            wsClient.bumpVersion();
+            router.back();
+          } else {
+            // 'ask' — let the user decide
+            Alert.alert('What would you like to do?', undefined, [
+              {
+                text: 'Switch to available workstation',
+                onPress: async () => {
+                  const next = [...remaining].sort(
+                    (a, b) => (b.lastConnectedAt ?? 0) - (a.lastConnectedAt ?? 0),
+                  )[0];
+                  wsClient.bumpVersion();
+                  await setActiveWorkstationId(next.workstationId);
+                  wsClient.connect(next.api, next.workstationId);
+                  router.navigate('/home');
+                },
+              },
+              {
+                text: 'Link new workstation',
+                onPress: () => {
+                  wsClient.bumpVersion();
+                  router.back();
+                },
+              },
+              { text: 'Cancel', style: 'cancel' },
+            ]);
+          }
         },
       },
     ]);

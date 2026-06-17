@@ -7,11 +7,7 @@ import * as wsClient from '../../src/ws-client';
 export default function TabLayout() {
   useEffect(() => {
     getLinkedWorkstation().then((linked) => {
-      if (!linked) {
-        router.replace('/link');
-      } else {
-        wsClient.connect(linked.api, linked.workstationId);
-      }
+      if (linked) wsClient.connect(linked.api, linked.workstationId);
     });
   }, []);
 
