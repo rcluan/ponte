@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import type { WorkstationInfoMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { clearLinkedWorkstation } from '../src/storage';
+import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation } from '../src/storage';
 
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return '—';
@@ -35,7 +35,12 @@ export default function WorkstationScreen() {
 
     const unsubMsg = wsClient.onMessage((msg) => {
       if (msg.type === 'WorkstationInfo') {
-        setInfo(msg as WorkstationInfoMessage);
+        const info = msg as WorkstationInfoMessage;
+        setInfo(info);
+        // Keep stored hostname current (important for migrated workstations)
+        getLinkedWorkstation().then((linked) => {
+          if (linked) updateLinkedWorkstation(linked.workstationId, { name: info.hostname });
+        });
       } else if (msg.type === 'WorkstationDisconnected') {
         setStatus('disconnected');
       }
@@ -57,15 +62,16 @@ export default function WorkstationScreen() {
   }, []);
 
   function handleUnlink() {
-    Alert.alert('Unlink workstation', 'You will need to scan the QR code again to reconnect.', [
+    Alert.alert('Unlink workstation', 'Remove this workstation from your list?', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Unlink',
+        text: 'Remove',
         style: 'destructive',
         onPress: async () => {
           wsClient.disconnect();
-          await clearLinkedWorkstation();
-          router.replace('/link');
+          const linked = await getLinkedWorkstation();
+          if (linked) await removeLinkedWorkstation(linked.workstationId);
+          router.replace('/workstations');
         },
       },
     ]);

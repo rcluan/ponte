@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -13,14 +13,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { router, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { getLinkedWorkstation, saveLinkedWorkstation, clearLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref } from '../src/storage';
+import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref } from '../src/storage';
 import type { ViewMode, SortField, SortDirection, SortPref } from '../src/storage';
 
 // Extensions that can't be meaningfully edited as text — these keep the
@@ -112,11 +112,32 @@ export default function BrowserScreen() {
   const [hibernating, setHibernating] = useState(wsClient.getHibernating());
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
+  const connectionVersion = useRef(wsClient.getVersion());
 
   useEffect(() => {
     getViewMode().then(setViewMode);
     getSortPref().then(setSortPref);
   }, []);
+
+  // Reset browser state when the user switches to a different workstation.
+  // useFocusEffect fires every time this screen gains focus, including when
+  // navigating back from the workstations screen after a switch.
+  useFocusEffect(useCallback(() => {
+    const v = wsClient.getVersion();
+    if (v !== connectionVersion.current) {
+      connectionVersion.current = v;
+      requestedInitial.current = false;
+      stampedSession.current = false;
+      setCurrentPath('');
+      setItems([]);
+      setPathStack([]);
+      setNavigating(false);
+      setDownloadingFile(null);
+    }
+    if (wsClient.getStatus() === 'connected' && !requestedInitial.current) {
+      requestInitialListing();
+    }
+  }, []));
 
   function requestInitialListing() {
     if (requestedInitial.current) return;
@@ -147,7 +168,7 @@ export default function BrowserScreen() {
         if (!stampedSession.current) {
           stampedSession.current = true;
           getLinkedWorkstation().then((linked) => {
-            if (linked) saveLinkedWorkstation({ ...linked, lastConnectedAt: Date.now() });
+            if (linked) updateLinkedWorkstation(linked.workstationId, { lastConnectedAt: Date.now() });
           });
         }
       } else if (msg.type === 'WorkstationDisconnected') {
@@ -210,7 +231,7 @@ export default function BrowserScreen() {
   }
 
   function openWorkstationInfo() {
-    router.push('/workstation');
+    router.push('/workstations');
   }
 
   useEffect(() => {
@@ -349,8 +370,9 @@ export default function BrowserScreen() {
 
   async function handleUnlink() {
     wsClient.disconnect();
-    await clearLinkedWorkstation();
-    router.replace('/link');
+    const linked = await getLinkedWorkstation();
+    if (linked) await removeLinkedWorkstation(linked.workstationId);
+    router.replace('/workstations');
   }
 
   async function handleReconnect() {

@@ -12,7 +12,7 @@ import {
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import type { PairingResultMessage } from '@ponte/shared';
-import { saveLinkedWorkstation } from '../src/storage';
+import { addLinkedWorkstation } from '../src/storage';
 import * as wsClient from '../src/ws-client';
 
 type Step = 'scan' | 'connecting' | 'enter-code' | 'verifying' | 'error';
@@ -36,10 +36,13 @@ export default function LinkScreen() {
       if (msg.type === 'PairingChallenge') {
         setStep('enter-code');
       } else if (msg.type === 'PairingResult') {
-        const { accepted } = msg as PairingResultMessage;
-        if (accepted && scannedLink) {
-          const homeDirectory = (msg as PairingResultMessage).homeDirectory ?? '';
-          saveLinkedWorkstation({ ...scannedLink, homeDirectory }).then(() => {
+        const result = msg as PairingResultMessage;
+        if (result.accepted && scannedLink) {
+          addLinkedWorkstation({
+            ...scannedLink,
+            homeDirectory: result.homeDirectory ?? '',
+            name: result.workstationName ?? scannedLink.workstationId,
+          }).then(() => {
             router.replace('/browser');
           });
         } else {
@@ -47,6 +50,7 @@ export default function LinkScreen() {
           setCode('');
           setStep('enter-code');
         }
+
       }
     });
     return unsub;

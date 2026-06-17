@@ -151,7 +151,8 @@ export interface PairingCodeSubmitMessage extends BaseMessage {
 export interface PairingResultMessage extends BaseMessage {
   type: 'PairingResult';
   accepted: boolean;
-  homeDirectory?: string; // only present when accepted: true
+  homeDirectory?: string;   // only present when accepted: true
+  workstationName?: string; // hostname, only present when accepted: true
 }
 
 // API → Desktop (via WS): request to read a file and return its content

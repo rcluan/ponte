@@ -9,6 +9,9 @@ type HibernatingListener = (hibernating: boolean) => void;
 let socket: WebSocket | null = null;
 let currentStatus: ConnStatus = 'disconnected';
 let isHibernating = false;
+// Incremented each time we intentionally switch workstations. Browser reads
+// this on focus to decide whether to reset its navigation/file state.
+let _connectionVersion = 0;
 const messageListeners: MessageListener[] = [];
 const statusListeners: StatusListener[] = [];
 const hibernatingListeners: HibernatingListener[] = [];
@@ -29,6 +32,14 @@ export function getStatus(): ConnStatus {
 
 export function getHibernating(): boolean {
   return isHibernating;
+}
+
+export function getVersion(): number {
+  return _connectionVersion;
+}
+
+export function bumpVersion(): void {
+  _connectionVersion++;
 }
 
 function remove<T>(arr: T[], item: T): void {

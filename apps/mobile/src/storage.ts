@@ -1,36 +1,111 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = '@ponte/linked-workstation';
-const VIEW_MODE_KEY = '@ponte/view-mode';
-const SORT_PREF_KEY = '@ponte/sort-pref';
-
 export interface LinkedWorkstation {
   workstationId: string;
-  api: string; // HTTP base URL, e.g. http://192.168.1.27:3001
+  api: string;           // HTTP base URL, e.g. http://192.168.1.27:3001
   homeDirectory: string;
-  lastConnectedAt?: number; // Unix ms — updated each session, used for reconnect gating
-}
-
-export async function getLinkedWorkstation(): Promise<LinkedWorkstation | null> {
-  const raw = await AsyncStorage.getItem(KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as LinkedWorkstation;
-  } catch {
-    return null;
-  }
-}
-
-export async function saveLinkedWorkstation(data: LinkedWorkstation): Promise<void> {
-  await AsyncStorage.setItem(KEY, JSON.stringify(data));
-}
-
-export async function clearLinkedWorkstation(): Promise<void> {
-  await AsyncStorage.removeItem(KEY);
+  name: string;          // hostname — set at link time, kept current from WorkstationInfo
+  customName?: string;   // user-set display name; shown instead of name when present
+  lastConnectedAt?: number;
 }
 
 export type ViewMode = 'list' | 'grid';
+export type SortField = 'name' | 'size' | 'createdAt' | 'modifiedAt';
+export type SortDirection = 'asc' | 'desc';
+export interface SortPref { field: SortField; direction: SortDirection; }
+export type RemoveActivePreference = 'ask' | 'switch' | 'link-new';
 
+const WORKSTATIONS_KEY = '@ponte/linked_workstations';
+const ACTIVE_ID_KEY = '@ponte/active_workstation_id';
+const LEGACY_KEY = '@ponte/linked-workstation'; // pre-multi migration
+const VIEW_MODE_KEY = '@ponte/view-mode';
+const SORT_PREF_KEY = '@ponte/sort-pref';
+const REMOVE_ACTIVE_PREF_KEY = '@ponte/remove_active_pref';
+
+// One-time migration from single-workstation storage
+async function migrate(): Promise<void> {
+  const legacy = await AsyncStorage.getItem(LEGACY_KEY);
+  if (!legacy) return;
+  try {
+    const old = JSON.parse(legacy) as Omit<LinkedWorkstation, 'name'>;
+    const migrated: LinkedWorkstation = { ...old, name: 'Workstation' };
+    await AsyncStorage.multiSet([
+      [WORKSTATIONS_KEY, JSON.stringify([migrated])],
+      [ACTIVE_ID_KEY, migrated.workstationId],
+    ]);
+  } catch {}
+  await AsyncStorage.removeItem(LEGACY_KEY);
+}
+
+export async function getLinkedWorkstations(): Promise<LinkedWorkstation[]> {
+  await migrate();
+  const raw = await AsyncStorage.getItem(WORKSTATIONS_KEY);
+  if (!raw) return [];
+  try { return JSON.parse(raw) as LinkedWorkstation[]; } catch { return []; }
+}
+
+export async function getActiveWorkstationId(): Promise<string | null> {
+  await migrate();
+  return AsyncStorage.getItem(ACTIVE_ID_KEY);
+}
+
+export async function setActiveWorkstationId(id: string): Promise<void> {
+  await AsyncStorage.setItem(ACTIVE_ID_KEY, id);
+}
+
+// Adds a workstation to the list (or updates it if same workstationId) and marks it active
+export async function addLinkedWorkstation(ws: LinkedWorkstation): Promise<void> {
+  const list = await getLinkedWorkstations();
+  const idx = list.findIndex((w) => w.workstationId === ws.workstationId);
+  if (idx >= 0) {
+    list[idx] = ws;
+  } else {
+    list.push(ws);
+  }
+  await AsyncStorage.multiSet([
+    [WORKSTATIONS_KEY, JSON.stringify(list)],
+    [ACTIVE_ID_KEY, ws.workstationId],
+  ]);
+}
+
+export async function updateLinkedWorkstation(
+  workstationId: string,
+  changes: Partial<LinkedWorkstation>,
+): Promise<void> {
+  const list = await getLinkedWorkstations();
+  const idx = list.findIndex((w) => w.workstationId === workstationId);
+  if (idx < 0) return;
+  list[idx] = { ...list[idx], ...changes };
+  await AsyncStorage.setItem(WORKSTATIONS_KEY, JSON.stringify(list));
+}
+
+export async function removeLinkedWorkstation(workstationId: string): Promise<void> {
+  const list = await getLinkedWorkstations();
+  const next = list.filter((w) => w.workstationId !== workstationId);
+  await AsyncStorage.setItem(WORKSTATIONS_KEY, JSON.stringify(next));
+}
+
+// Returns the active workstation (falls back to first in list if no active id is set)
+export async function getLinkedWorkstation(): Promise<LinkedWorkstation | null> {
+  const [list, activeId] = await Promise.all([getLinkedWorkstations(), getActiveWorkstationId()]);
+  if (activeId) {
+    const found = list.find((w) => w.workstationId === activeId);
+    if (found) return found;
+  }
+  return list[0] ?? null;
+}
+
+// Preferences
+export async function getRemoveActivePreference(): Promise<RemoveActivePreference> {
+  const raw = await AsyncStorage.getItem(REMOVE_ACTIVE_PREF_KEY);
+  return (raw as RemoveActivePreference | null) ?? 'ask';
+}
+
+export async function setRemoveActivePreference(pref: RemoveActivePreference): Promise<void> {
+  await AsyncStorage.setItem(REMOVE_ACTIVE_PREF_KEY, pref);
+}
+
+// View mode
 export async function getViewMode(): Promise<ViewMode> {
   const raw = await AsyncStorage.getItem(VIEW_MODE_KEY);
   return raw === 'grid' ? 'grid' : 'list';
@@ -40,14 +115,7 @@ export async function saveViewMode(mode: ViewMode): Promise<void> {
   await AsyncStorage.setItem(VIEW_MODE_KEY, mode);
 }
 
-export type SortField = 'name' | 'size' | 'createdAt' | 'modifiedAt';
-export type SortDirection = 'asc' | 'desc';
-
-export interface SortPref {
-  field: SortField;
-  direction: SortDirection;
-}
-
+// Sort preference
 const DEFAULT_SORT: SortPref = { field: 'name', direction: 'asc' };
 const SORT_FIELDS: SortField[] = ['name', 'size', 'createdAt', 'modifiedAt'];
 
