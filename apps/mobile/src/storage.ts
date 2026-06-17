@@ -21,6 +21,7 @@ const LEGACY_KEY = '@ponte/linked-workstation'; // pre-multi migration
 const VIEW_MODE_KEY = '@ponte/view-mode';
 const SORT_PREF_KEY = '@ponte/sort-pref';
 const REMOVE_ACTIVE_PREF_KEY = '@ponte/remove_active_pref';
+const SHOW_HIDDEN_KEY = '@ponte/show_hidden';
 
 // One-time migration from single-workstation storage
 async function migrate(): Promise<void> {
@@ -134,4 +135,14 @@ export async function getSortPref(): Promise<SortPref> {
 
 export async function saveSortPref(pref: SortPref): Promise<void> {
   await AsyncStorage.setItem(SORT_PREF_KEY, JSON.stringify(pref));
+}
+
+// Hidden files visibility (files/folders whose name starts with a dot)
+export async function getShowHidden(): Promise<boolean> {
+  const raw = await AsyncStorage.getItem(SHOW_HIDDEN_KEY);
+  return raw === 'true';
+}
+
+export async function saveShowHidden(show: boolean): Promise<void> {
+  await AsyncStorage.setItem(SHOW_HIDDEN_KEY, String(show));
 }

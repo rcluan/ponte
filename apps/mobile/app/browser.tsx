@@ -20,7 +20,7 @@ import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
-import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref } from '../src/storage';
+import { getLinkedWorkstation, updateLinkedWorkstation, removeLinkedWorkstation, getViewMode, saveViewMode, getSortPref, saveSortPref, getShowHidden, saveShowHidden } from '../src/storage';
 import type { ViewMode, SortField, SortDirection, SortPref } from '../src/storage';
 
 // Extensions that can't be meaningfully edited as text — these keep the
@@ -109,6 +109,7 @@ export default function BrowserScreen() {
   const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [sortPref, setSortPref] = useState<SortPref>({ field: 'name', direction: 'asc' });
+  const [showHidden, setShowHidden] = useState(false);
   const [hibernating, setHibernating] = useState(wsClient.getHibernating());
   const requestedInitial = useRef(false);
   const stampedSession = useRef(false);
@@ -117,6 +118,7 @@ export default function BrowserScreen() {
   useEffect(() => {
     getViewMode().then(setViewMode);
     getSortPref().then(setSortPref);
+    getShowHidden().then(setShowHidden);
   }, []);
 
   // Reset browser state when the user switches to a different workstation.
@@ -211,20 +213,32 @@ export default function BrowserScreen() {
     });
   }
 
+  function toggleShowHidden() {
+    setShowHidden((prev) => {
+      const next = !prev;
+      saveShowHidden(next);
+      return next;
+    });
+  }
+
   function openSortMenu() {
     const labelFor = (f: SortField) =>
       SORT_LABELS[f] + (sortPref.field === f ? (sortPref.direction === 'asc' ? '  ↑' : '  ↓') : '');
+    const hiddenLabel = (showHidden ? '✓ ' : '') + 'Show hidden files';
 
     if (Platform.OS === 'ios') {
+      const options = [...SORT_FIELDS.map(labelFor), hiddenLabel, 'Cancel'];
       ActionSheetIOS.showActionSheetWithOptions(
-        { options: [...SORT_FIELDS.map(labelFor), 'Cancel'], cancelButtonIndex: SORT_FIELDS.length, title: 'Sort by' },
+        { options, cancelButtonIndex: options.length - 1, title: 'Sort & filter' },
         (index) => {
           if (index < SORT_FIELDS.length) selectSortField(SORT_FIELDS[index]);
+          else if (index === SORT_FIELDS.length) toggleShowHidden();
         },
       );
     } else {
-      Alert.alert('Sort by', undefined, [
+      Alert.alert('Sort & filter', undefined, [
         ...SORT_FIELDS.map((f) => ({ text: labelFor(f), onPress: () => selectSortField(f) })),
+        { text: hiddenLabel, onPress: toggleShowHidden },
         { text: 'Cancel', style: 'cancel' as const },
       ]);
     }
@@ -416,7 +430,10 @@ export default function BrowserScreen() {
   }
 
   const busy = navigating || downloadingFile !== null;
-  const sortedItems = useMemo(() => sortItems(items, sortPref), [items, sortPref]);
+  const sortedItems = useMemo(() => {
+    const visible = showHidden ? items : items.filter((i) => !i.name.startsWith('.'));
+    return sortItems(visible, sortPref);
+  }, [items, sortPref, showHidden]);
   const numColumns = viewMode === 'grid' ? (width >= 600 ? 3 : 2) : 1;
   const gridItemWidth = viewMode === 'grid' ? (width - (numColumns + 1) * GRID_GAP) / numColumns : 0;
 
