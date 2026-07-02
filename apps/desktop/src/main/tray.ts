@@ -1,4 +1,5 @@
 import { Tray, Menu, nativeImage } from 'electron';
+import { t } from './i18n.js';
 
 // 16x16 dark square — replace with a proper icon asset before shipping
 const TRAY_ICON_B64 =
@@ -19,18 +20,18 @@ export function setupTray(handlers: TrayHandlers): void {
   tray.setToolTip('Ponte');
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Show QR Code', click: handlers.onShowQrCode },
+      { label: t('tray.showQrCode'), click: handlers.onShowQrCode },
       { type: 'separator' },
       {
-        label: 'Prevent Sleep',
+        label: t('tray.preventSleep'),
         type: 'checkbox',
         checked: false,
         click: (item) => handlers.onToggleSleepBlocker(item.checked),
       },
       { type: 'separator' },
-      { label: 'Sign Out', click: handlers.onSignOut },
+      { label: t('tray.signOut'), click: handlers.onSignOut },
       { type: 'separator' },
-      { label: 'Close', click: handlers.onClose },
+      { label: t('tray.close'), click: handlers.onClose },
     ]),
   );
 }

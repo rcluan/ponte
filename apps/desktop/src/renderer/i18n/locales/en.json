@@ -1,0 +1,21 @@
+{
+  "login": {
+    "tagline": "Your workstation, anywhere",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "signingIn": "Signing in…",
+    "signIn": "Sign In"
+  },
+  "qr": {
+    "title": "Link Workstation",
+    "subtitle": "Scan with the Ponte mobile app",
+    "imageAlt": "Workstation QR code",
+    "workstationLabel": "Workstation"
+  },
+  "pairing": {
+    "instruction": "Enter this code in the mobile app",
+    "expiresIn": "Expires in {{count}}s",
+    "expired": "Expired"
+  }
+}

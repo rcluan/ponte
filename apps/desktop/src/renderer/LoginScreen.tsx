@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type Status = 'idle' | 'loading' | 'error';
 
 export default function LoginScreen(): React.ReactElement {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Status>('idle');
@@ -19,7 +21,6 @@ export default function LoginScreen(): React.ReactElement {
 
     if (result.ok) {
       // Main process takes over from here — hides this window and shows the tray.
-      // No state update needed; the window will simply disappear.
     } else {
       setStatus('error');
       setErrorMsg(result.error);
@@ -31,18 +32,18 @@ export default function LoginScreen(): React.ReactElement {
       <div className="card">
         <div className="brand">
           <h1>Ponte</h1>
-          <p>Remote Claude Code Interface</p>
+          <p>{t('login.tagline')}</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('login.emailLabel')}</label>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t('login.emailPlaceholder')}
               autoComplete="email"
               disabled={status === 'loading'}
               required
@@ -50,7 +51,7 @@ export default function LoginScreen(): React.ReactElement {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('login.passwordLabel')}</label>
             <input
               id="password"
               type="password"
@@ -68,7 +69,7 @@ export default function LoginScreen(): React.ReactElement {
           )}
 
           <button type="submit" disabled={status === 'loading' || !email || !password}>
-            {status === 'loading' ? 'Signing in…' : 'Sign In'}
+            {status === 'loading' ? t('login.signingIn') : t('login.signIn')}
           </button>
         </form>
       </div>

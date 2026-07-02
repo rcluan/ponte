@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface QrData {
   dataUrl: string;
@@ -7,6 +8,7 @@ interface QrData {
 }
 
 export default function QrCodeScreen(): React.ReactElement {
+  const { t } = useTranslation();
   const [data, setData] = useState<QrData | null>(null);
 
   useEffect(() => {
@@ -17,13 +19,13 @@ export default function QrCodeScreen(): React.ReactElement {
     <div className="screen">
       <div className="card qr-card">
         <div className="brand">
-          <h1>Link Workstation</h1>
-          <p>Scan with the Ponte mobile app</p>
+          <h1>{t('qr.title')}</h1>
+          <p>{t('qr.subtitle')}</p>
         </div>
 
         <div className="qr-wrapper">
           {data ? (
-            <img src={data.dataUrl} alt="Workstation QR code" className="qr-image" />
+            <img src={data.dataUrl} alt={t('qr.imageAlt')} className="qr-image" />
           ) : (
             <div className="qr-placeholder" />
           )}
@@ -31,7 +33,7 @@ export default function QrCodeScreen(): React.ReactElement {
 
         {data && (
           <div className="qr-meta">
-            <span className="qr-label">Workstation</span>
+            <span className="qr-label">{t('qr.workstationLabel')}</span>
             <span className="qr-name">{data.name}</span>
           </div>
         )}

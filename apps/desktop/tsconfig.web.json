@@ -5,7 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
+    "resolveJsonModule": true,
     "outDir": "out"
   },
-  "include": ["src/renderer/**/*"]
+  "include": ["src/renderer/**/*", "src/renderer/**/*.json"]
 }

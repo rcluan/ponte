@@ -1,0 +1,21 @@
+{
+  "login": {
+    "tagline": "Tu estación, en cualquier lugar",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "passwordLabel": "Contraseña",
+    "signingIn": "Iniciando sesión…",
+    "signIn": "Iniciar sesión"
+  },
+  "qr": {
+    "title": "Vincular Estación",
+    "subtitle": "Escanea con la app Ponte en tu móvil",
+    "imageAlt": "Código QR de la estación de trabajo",
+    "workstationLabel": "Estación"
+  },
+  "pairing": {
+    "instruction": "Ingresa este código en la app móvil",
+    "expiresIn": "Expira en {{count}}s",
+    "expired": "Expirado"
+  }
+}
