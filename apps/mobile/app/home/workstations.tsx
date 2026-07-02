@@ -13,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import * as wsClient from '../../src/ws-client';
 import {
   getLinkedWorkstations,
@@ -29,18 +31,19 @@ function displayName(ws: LinkedWorkstation): string {
   return ws.customName ?? ws.name;
 }
 
-function formatLastSeen(ts?: number): string {
-  if (!ts) return 'Never connected';
+function formatLastSeen(ts: number | undefined, t: TFunction): string {
+  if (!ts) return t('time.neverConnected');
   const diff = Date.now() - ts;
   const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t('time.justNow');
+  if (mins < 60) return t('time.minutesAgo', { count: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+  if (hrs < 24) return t('time.hoursAgo', { count: hrs });
+  return t('time.daysAgo', { count: Math.floor(hrs / 24) });
 }
 
 export default function WorkstationsTab() {
+  const { t } = useTranslation();
   const [workstations, setWorkstations] = useState<LinkedWorkstation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,7 @@ export default function WorkstationsTab() {
   }
 
   function handleLongPress(ws: LinkedWorkstation) {
-    const options = ['Rename', 'Delete', 'Cancel'];
+    const options = [t('common.rename'), t('common.delete'), t('common.cancel')];
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         { options, cancelButtonIndex: 2, destructiveButtonIndex: 1, title: displayName(ws) },
@@ -88,9 +91,9 @@ export default function WorkstationsTab() {
       );
     } else {
       Alert.alert(displayName(ws), undefined, [
-        { text: 'Rename', onPress: () => startRename(ws) },
-        { text: 'Delete', style: 'destructive', onPress: () => handleDelete(ws) },
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.rename'), onPress: () => startRename(ws) },
+        { text: t('common.delete'), style: 'destructive', onPress: () => handleDelete(ws) },
+        { text: t('common.cancel'), style: 'cancel' },
       ]);
     }
   }
@@ -112,14 +115,18 @@ export default function WorkstationsTab() {
 
   async function handleDelete(ws: LinkedWorkstation) {
     if (ws.workstationId !== activeId) {
-      Alert.alert(`Remove "${displayName(ws)}"?`, 'You can always link it again later.', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => { await removeLinkedWorkstation(ws.workstationId); await load(); },
-        },
-      ]);
+      Alert.alert(
+        t('workstations.removeTitle', { name: displayName(ws) }),
+        t('workstations.removeMessage'),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('common.remove'),
+            style: 'destructive',
+            onPress: async () => { await removeLinkedWorkstation(ws.workstationId); await load(); },
+          },
+        ],
+      );
       return;
     }
 
@@ -197,7 +204,7 @@ export default function WorkstationsTab() {
                 <View>
                   <Text style={styles.name}>{displayName(item)}</Text>
                   <Text style={styles.meta}>
-                    {isActive ? 'Active · ' : ''}{formatLastSeen(item.lastConnectedAt)}
+                    {isActive ? t('workstations.active') : ''}{formatLastSeen(item.lastConnectedAt, t)}
                   </Text>
                 </View>
               </View>
@@ -206,37 +213,37 @@ export default function WorkstationsTab() {
           );
         }}
         ListEmptyComponent={
-          <Text style={styles.empty}>No workstations linked yet</Text>
+          <Text style={styles.empty}>{t('workstations.noWorkstations')}</Text>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
 
       <TouchableOpacity style={styles.addBtn} onPress={() => router.push('/link')}>
-        <Text style={styles.addBtnText}>+ Link new workstation</Text>
+        <Text style={styles.addBtnText}>{t('workstations.linkNew')}</Text>
       </TouchableOpacity>
 
       {/* Rename modal */}
       <Modal visible={renameTarget !== null} transparent animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Rename workstation</Text>
+            <Text style={styles.modalTitle}>{t('workstations.renameTitle')}</Text>
             <TextInput
               style={styles.input}
               value={renameText}
               onChangeText={setRenameText}
               autoFocus
               selectTextOnFocus
-              placeholder="Enter name"
+              placeholder={t('workstations.namePlaceholder')}
               placeholderTextColor="#475569"
               returnKeyType="done"
               onSubmitEditing={commitRename}
             />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => setRenameTarget(null)} style={styles.modalBtn}>
-                <Text style={styles.modalBtnText}>Cancel</Text>
+                <Text style={styles.modalBtnText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={commitRename} style={[styles.modalBtn, styles.modalBtnPrimary]}>
-                <Text style={[styles.modalBtnText, styles.modalBtnPrimaryText]}>Save</Text>
+                <Text style={[styles.modalBtnText, styles.modalBtnPrimaryText]}>{t('common.save')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -247,9 +254,9 @@ export default function WorkstationsTab() {
       <Modal visible={removeTarget !== null} transparent animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Remove active workstation</Text>
+            <Text style={styles.modalTitle}>{t('workstations.removeActiveTitle')}</Text>
             <Text style={styles.modalBody}>
-              What would you like to do after removing "{removeTarget ? displayName(removeTarget) : ''}"?
+              {t('workstations.removeActiveMessage', { name: removeTarget ? displayName(removeTarget) : '' })}
             </Text>
 
             {others.length > 0 && (
@@ -257,7 +264,7 @@ export default function WorkstationsTab() {
                 style={styles.choiceBtn}
                 onPress={() => handleRemoveActiveChoice('switch')}
               >
-                <Text style={styles.choiceBtnText}>Switch to an existing workstation</Text>
+                <Text style={styles.choiceBtnText}>{t('workstations.switchToExisting')}</Text>
               </TouchableOpacity>
             )}
 
@@ -265,7 +272,7 @@ export default function WorkstationsTab() {
               style={styles.choiceBtn}
               onPress={() => handleRemoveActiveChoice('link-new')}
             >
-              <Text style={styles.choiceBtnText}>Link a new workstation</Text>
+              <Text style={styles.choiceBtnText}>{t('workstations.linkNewWorkstation')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -276,11 +283,11 @@ export default function WorkstationsTab() {
               <View style={[styles.checkbox, rememberChoice && styles.checkboxChecked]}>
                 {rememberChoice && <Text style={styles.checkmark}>✓</Text>}
               </View>
-              <Text style={styles.checkLabel}>Remember my choice</Text>
+              <Text style={styles.checkLabel}>{t('workstations.rememberChoice')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => setRemoveTarget(null)} style={styles.cancelBtn}>
-              <Text style={styles.cancelBtnText}>Cancel</Text>
+              <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>

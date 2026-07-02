@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { LinkView } from '../../src/LinkView';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -82,9 +83,6 @@ function sortItems(items: FileSystemItem[], sort: SortPref): FileSystemItem[] {
 }
 
 const SORT_FIELDS: SortField[] = ['name', 'size', 'modifiedAt', 'createdAt'];
-const SORT_LABELS: Record<SortField, string> = {
-  name: 'Name', size: 'Size', createdAt: 'Date Created', modifiedAt: 'Date Modified',
-};
 const SORT_DEFAULT_DIRECTION: Record<SortField, SortDirection> = {
   name: 'asc', size: 'desc', createdAt: 'desc', modifiedAt: 'desc',
 };
@@ -92,6 +90,7 @@ const SORT_DEFAULT_DIRECTION: Record<SortField, SortDirection> = {
 const GRID_GAP = 10;
 
 export default function WorkstationTab() {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
@@ -134,7 +133,7 @@ export default function WorkstationTab() {
     getLinkedWorkstation().then((linked) => {
       if (!linked) {
         setHasLinked(false);
-        navigation.setOptions({ tabBarLabel: 'Workstation', title: 'Workstation' });
+        navigation.setOptions({ tabBarLabel: t('tabs.workstation'), title: t('tabs.workstation') });
         return;
       }
       setHasLinked(true);
@@ -218,7 +217,7 @@ export default function WorkstationTab() {
         hasLinked && pathStack.length > 0
           ? () => (
               <Pressable onPress={goBack} style={styles.headerBtn}>
-                <Text style={styles.headerBtnText}>←  Back</Text>
+                <Text style={styles.headerBtnText}>{t('common.back')}</Text>
               </Pressable>
             )
           : undefined,
@@ -264,24 +263,30 @@ export default function WorkstationTab() {
   }
 
   function openSortMenu() {
+    const SORT_LABELS: Record<SortField, string> = {
+      name: t('browser.sortName'),
+      size: t('browser.sortSize'),
+      createdAt: t('browser.sortCreatedAt'),
+      modifiedAt: t('browser.sortModifiedAt'),
+    };
     const labelFor = (f: SortField) =>
       SORT_LABELS[f] + (sortPref.field === f ? (sortPref.direction === 'asc' ? '  ↑' : '  ↓') : '');
-    const hiddenLabel = (showHidden ? '✓ ' : '') + 'Show hidden files';
+    const hiddenLabel = (showHidden ? '✓ ' : '') + t('browser.showHiddenFiles');
 
     if (Platform.OS === 'ios') {
-      const options = [...SORT_FIELDS.map(labelFor), hiddenLabel, 'Cancel'];
+      const options = [...SORT_FIELDS.map(labelFor), hiddenLabel, t('common.cancel')];
       ActionSheetIOS.showActionSheetWithOptions(
-        { options, cancelButtonIndex: options.length - 1, title: 'Sort & filter' },
+        { options, cancelButtonIndex: options.length - 1, title: t('browser.sortTitle') },
         (index) => {
           if (index < SORT_FIELDS.length) selectSortField(SORT_FIELDS[index]);
           else if (index === SORT_FIELDS.length) toggleShowHidden();
         },
       );
     } else {
-      Alert.alert('Sort & filter', undefined, [
+      Alert.alert(t('browser.sortTitle'), undefined, [
         ...SORT_FIELDS.map((f) => ({ text: labelFor(f), onPress: () => selectSortField(f) })),
         { text: hiddenLabel, onPress: toggleShowHidden },
-        { text: 'Cancel', style: 'cancel' as const },
+        { text: t('common.cancel'), style: 'cancel' as const },
       ]);
     }
   }
@@ -289,7 +294,7 @@ export default function WorkstationTab() {
   function openDisplayMenu() {
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
-        { options: ['Grid', 'List', 'Cancel'], cancelButtonIndex: 2, title: 'Display' },
+        { options: ['Grid', 'List', t('common.cancel')], cancelButtonIndex: 2, title: 'Display' },
         (index) => {
           if (index === 0) { setViewMode('grid'); saveViewMode('grid'); }
           else if (index === 1) { setViewMode('list'); saveViewMode('list'); }
@@ -299,7 +304,7 @@ export default function WorkstationTab() {
       Alert.alert('Display', undefined, [
         { text: 'Grid', onPress: () => { setViewMode('grid'); saveViewMode('grid'); } },
         { text: 'List', onPress: () => { setViewMode('list'); saveViewMode('list'); } },
-        { text: 'Cancel', style: 'cancel' as const },
+        { text: t('common.cancel'), style: 'cancel' as const },
       ]);
     }
   }
@@ -413,7 +418,7 @@ export default function WorkstationTab() {
       setPathStack([]);
       requestedInitial.current = false;
       stampedSession.current = false;
-      navigation.setOptions({ tabBarLabel: 'Workstation', title: 'Workstation' });
+      navigation.setOptions({ tabBarLabel: t('tabs.workstation'), title: t('tabs.workstation') });
     } else {
       router.navigate('/home/workstations');
     }
@@ -530,7 +535,7 @@ export default function WorkstationTab() {
       <View style={styles.center}>
         <ActivityIndicator color="#6366f1" size="large" />
         <Text style={styles.subtitle}>
-          {status === 'connecting' ? 'Connecting…' : 'Loading files…'}
+          {status === 'connecting' ? t('browser.connecting') : t('browser.loadingFiles')}
         </Text>
       </View>
     );
@@ -540,8 +545,8 @@ export default function WorkstationTab() {
     return (
       <View style={styles.center}>
         <Text style={styles.sleepIcon}>🌙</Text>
-        <Text style={styles.offlineTitle}>Workstation is sleeping</Text>
-        <Text style={styles.subtitle}>It will reconnect automatically when it wakes up</Text>
+        <Text style={styles.offlineTitle}>{t('browser.sleeping')}</Text>
+        <Text style={styles.subtitle}>{t('browser.sleepingSubtitle')}</Text>
       </View>
     );
   }
@@ -549,8 +554,8 @@ export default function WorkstationTab() {
   if (status === 'disconnected') {
     return (
       <View style={styles.center}>
-        <Text style={styles.offlineTitle}>Workstation offline</Text>
-        <Text style={styles.subtitle}>Make sure the desktop app is running</Text>
+        <Text style={styles.offlineTitle}>{t('browser.offline')}</Text>
+        <Text style={styles.subtitle}>{t('browser.offlineSubtitle')}</Text>
         <TouchableOpacity
           style={[styles.button, reconnecting && styles.buttonDisabled]}
           onPress={handleReconnect}
@@ -559,11 +564,11 @@ export default function WorkstationTab() {
           {reconnecting ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={styles.buttonText}>Reconnect</Text>
+            <Text style={styles.buttonText}>{t('browser.reconnect')}</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity onPress={handleUnlink} style={styles.unlinkBtn}>
-          <Text style={styles.unlinkBtnText}>Unlink workstation</Text>
+          <Text style={styles.unlinkBtnText}>{t('browser.unlinkWorkstation')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -578,7 +583,7 @@ export default function WorkstationTab() {
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search"
+            placeholder={t('browser.search')}
             placeholderTextColor="#475569"
             clearButtonMode="while-editing"
             returnKeyType="search"
@@ -588,7 +593,7 @@ export default function WorkstationTab() {
           <Text style={styles.subBtnText}>⇅</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.subBtn} onPress={openDisplayMenu} activeOpacity={0.7}>
-          <Text style={styles.subBtnText}>Display ▾</Text>
+          <Text style={styles.subBtnText}>{t('browser.display')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -607,7 +612,7 @@ export default function WorkstationTab() {
         }
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {searchQuery.trim() ? 'No matches' : 'Empty directory'}
+            {searchQuery.trim() ? t('browser.noMatches') : t('browser.emptyDirectory')}
           </Text>
         }
       />
@@ -615,7 +620,7 @@ export default function WorkstationTab() {
       {busy && (
         <View style={styles.navOverlay}>
           <ActivityIndicator color="#6366f1" size="large" />
-          {downloadingFile !== null && <Text style={styles.overlayText}>Downloading…</Text>}
+          {downloadingFile !== null && <Text style={styles.overlayText}>{t('browser.downloading')}</Text>}
         </View>
       )}
     </View>

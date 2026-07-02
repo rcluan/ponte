@@ -1,0 +1,114 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "ok": "OK",
+    "remove": "Remove",
+    "rename": "Rename",
+    "delete": "Delete",
+    "back": "← Back"
+  },
+  "time": {
+    "neverConnected": "Never connected",
+    "justNow": "Just now",
+    "minutesAgo": "{{count}}m ago",
+    "hoursAgo": "{{count}}h ago",
+    "daysAgo": "{{count}}d ago"
+  },
+  "tabs": {
+    "workstation": "Workstation",
+    "availableWorkstations": "Available Workstations"
+  },
+  "screens": {
+    "linkWorkstation": "Link Workstation",
+    "workstationInfo": "Workstation Info",
+    "settings": "Settings",
+    "preview": "Preview",
+    "editor": "Editor",
+    "terminal": "Terminal"
+  },
+  "link": {
+    "headline": "Unleash your skills\nfrom anywhere",
+    "subheadline": "Connect your mobile to a workstation and browse files, run commands, and open a terminal — all from your phone.",
+    "cta": "Link Workstation",
+    "cameraPermission": "Camera access is required to scan the QR code",
+    "grantPermission": "Grant Permission",
+    "scanInstruction": "Scan the QR code shown in your desktop app",
+    "cancel": "Cancel",
+    "connecting": "Connecting to workstation…",
+    "enterCodeTitle": "Enter pairing code",
+    "enterCodeInstruction": "Type the 6-digit code shown on your computer",
+    "incorrectCode": "Incorrect code. Please try again.",
+    "confirm": "Confirm",
+    "scanDifferent": "Scan a different QR code",
+    "connectionError": "Could not reach the workstation. Check that both are on the same network.",
+    "connectionFailed": "Connection failed",
+    "tryAgain": "Try Again"
+  },
+  "browser": {
+    "search": "Search",
+    "display": "Display ▾",
+    "sortTitle": "Sort & filter",
+    "connecting": "Connecting…",
+    "loadingFiles": "Loading files…",
+    "sleeping": "Workstation is sleeping",
+    "sleepingSubtitle": "It will reconnect automatically when it wakes up",
+    "offline": "Workstation offline",
+    "offlineSubtitle": "Make sure the desktop app is running",
+    "reconnect": "Reconnect",
+    "unlinkWorkstation": "Unlink workstation",
+    "noMatches": "No matches",
+    "emptyDirectory": "Empty directory",
+    "downloading": "Downloading…",
+    "sortName": "Name",
+    "sortSize": "Size",
+    "sortCreatedAt": "Date Created",
+    "sortModifiedAt": "Date Modified",
+    "showHiddenFiles": "Show hidden files"
+  },
+  "workstations": {
+    "active": "Active · ",
+    "noWorkstations": "No workstations linked yet",
+    "linkNew": "+ Link new workstation",
+    "renameTitle": "Rename workstation",
+    "namePlaceholder": "Enter name",
+    "removeTitle": "Remove \"{{name}}\"?",
+    "removeMessage": "You can always link it again later.",
+    "removeActiveTitle": "Remove active workstation",
+    "removeActiveMessage": "What would you like to do after removing \"{{name}}\"?",
+    "switchToExisting": "Switch to an existing workstation",
+    "linkNewWorkstation": "Link a new workstation",
+    "rememberChoice": "Remember my choice"
+  },
+  "workstationInfo": {
+    "offline": "Workstation offline — info unavailable",
+    "sleeping": "Workstation is sleeping",
+    "operatingSystem": "Operating System",
+    "storage": "Storage",
+    "usedOf": "used of",
+    "available": "available",
+    "unlink": "Unlink workstation",
+    "renameTitle": "Rename workstation",
+    "renameHint": "Leave blank to restore the default name",
+    "unlinkTitle": "Unlink workstation",
+    "unlinkMessage": "Remove this workstation from your list?",
+    "whatToDo": "What would you like to do?",
+    "switchToAvailable": "Switch to available workstation",
+    "linkNew": "Link new workstation"
+  },
+  "settings": {
+    "removeActiveHeader": "When removing active workstation",
+    "askEveryTime": "Ask every time",
+    "askEveryTimeDesc": "Show a prompt when removing the active workstation",
+    "switchToExisting": "Switch to existing",
+    "switchToExistingDesc": "Automatically switch to the most recently used workstation",
+    "linkNewWorkstation": "Link new workstation",
+    "linkNewWorkstationDesc": "Go to the link screen to connect a new workstation"
+  },
+  "editor": {
+    "unavailableTitle": "Editor unavailable",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "Any unsaved changes to this file will be lost.",
+    "discardConfirm": "Discard"
+  }
+}

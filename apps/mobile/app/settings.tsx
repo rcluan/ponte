@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { getRemoveActivePreference, setRemoveActivePreference } from '../src/storage';
 import type { RemoveActivePreference } from '../src/storage';
 
-const OPTIONS: { value: RemoveActivePreference; label: string; description: string }[] = [
-  {
-    value: 'ask',
-    label: 'Ask every time',
-    description: 'Show a prompt when removing the active workstation',
-  },
-  {
-    value: 'switch',
-    label: 'Switch to existing',
-    description: 'Automatically switch to the most recently used workstation',
-  },
-  {
-    value: 'link-new',
-    label: 'Link new workstation',
-    description: 'Go to the link screen to connect a new workstation',
-  },
-];
-
 export default function SettingsScreen() {
+  const { t } = useTranslation();
   const [pref, setPref] = useState<RemoveActivePreference>('ask');
+
+  const OPTIONS: { value: RemoveActivePreference; label: string; description: string }[] = [
+    {
+      value: 'ask',
+      label: t('settings.askEveryTime'),
+      description: t('settings.askEveryTimeDesc'),
+    },
+    {
+      value: 'switch',
+      label: t('settings.switchToExisting'),
+      description: t('settings.switchToExistingDesc'),
+    },
+    {
+      value: 'link-new',
+      label: t('settings.linkNewWorkstation'),
+      description: t('settings.linkNewWorkstationDesc'),
+    },
+  ];
 
   useEffect(() => {
     getRemoveActivePreference().then(setPref);
@@ -35,7 +37,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionHeader}>When removing active workstation</Text>
+      <Text style={styles.sectionHeader}>{t('settings.removeActiveHeader')}</Text>
       <View style={styles.section}>
         {OPTIONS.map((opt, i) => (
           <TouchableOpacity

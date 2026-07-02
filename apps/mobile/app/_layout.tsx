@@ -1,7 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
+import '../src/i18n';
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   return (
     <>
       <StatusBar style="light" />
@@ -13,12 +16,12 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="home" options={{ headerShown: false }} />
-        <Stack.Screen name="link" options={{ title: 'Link Workstation' }} />
-        <Stack.Screen name="workstation" options={{ title: 'Workstation Info' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="viewer" options={{ title: 'Preview' }} />
-        <Stack.Screen name="editor" options={{ title: 'Editor' }} />
-        <Stack.Screen name="terminal" options={{ title: 'Terminal' }} />
+        <Stack.Screen name="link" options={{ title: t('screens.linkWorkstation') }} />
+        <Stack.Screen name="workstation" options={{ title: t('screens.workstationInfo') }} />
+        <Stack.Screen name="settings" options={{ title: t('screens.settings') }} />
+        <Stack.Screen name="viewer" options={{ title: t('screens.preview') }} />
+        <Stack.Screen name="editor" options={{ title: t('screens.editor') }} />
+        <Stack.Screen name="terminal" options={{ title: t('screens.terminal') }} />
       </Stack>
     </>
   );

@@ -1,0 +1,114 @@
+{
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "ok": "OK",
+    "remove": "Eliminar",
+    "rename": "Renombrar",
+    "delete": "Borrar",
+    "back": "← Volver"
+  },
+  "time": {
+    "neverConnected": "Nunca conectado",
+    "justNow": "Ahora mismo",
+    "minutesAgo": "hace {{count}}min",
+    "hoursAgo": "hace {{count}}h",
+    "daysAgo": "hace {{count}}d"
+  },
+  "tabs": {
+    "workstation": "Estación",
+    "availableWorkstations": "Estaciones Disponibles"
+  },
+  "screens": {
+    "linkWorkstation": "Vincular Estación",
+    "workstationInfo": "Info de Estación",
+    "settings": "Configuración",
+    "preview": "Vista previa",
+    "editor": "Editor",
+    "terminal": "Terminal"
+  },
+  "link": {
+    "headline": "Desata tus habilidades\ndesde cualquier lugar",
+    "subheadline": "Conecta tu móvil a una estación de trabajo y navega archivos, ejecuta comandos y abre una terminal — todo desde tu teléfono.",
+    "cta": "Vincular Estación",
+    "cameraPermission": "Se requiere acceso a la cámara para escanear el código QR",
+    "grantPermission": "Permitir Acceso",
+    "scanInstruction": "Escanea el código QR que aparece en la app de escritorio",
+    "cancel": "Cancelar",
+    "connecting": "Conectando a la estación…",
+    "enterCodeTitle": "Ingresa el código de emparejamiento",
+    "enterCodeInstruction": "Escribe el código de 6 dígitos que aparece en tu computadora",
+    "incorrectCode": "Código incorrecto. Inténtalo de nuevo.",
+    "confirm": "Confirmar",
+    "scanDifferent": "Escanear otro código QR",
+    "connectionError": "No se pudo alcanzar la estación. Verifica que ambos estén en la misma red.",
+    "connectionFailed": "Error de conexión",
+    "tryAgain": "Intentar de nuevo"
+  },
+  "browser": {
+    "search": "Buscar",
+    "display": "Vista ▾",
+    "sortTitle": "Ordenar y filtrar",
+    "connecting": "Conectando…",
+    "loadingFiles": "Cargando archivos…",
+    "sleeping": "La estación está en suspensión",
+    "sleepingSubtitle": "Se reconectará automáticamente al despertar",
+    "offline": "Estación sin conexión",
+    "offlineSubtitle": "Asegúrate de que la app de escritorio esté abierta",
+    "reconnect": "Reconectar",
+    "unlinkWorkstation": "Desvincular estación",
+    "noMatches": "Sin resultados",
+    "emptyDirectory": "Carpeta vacía",
+    "downloading": "Descargando…",
+    "sortName": "Nombre",
+    "sortSize": "Tamaño",
+    "sortCreatedAt": "Fecha de creación",
+    "sortModifiedAt": "Fecha de modificación",
+    "showHiddenFiles": "Mostrar archivos ocultos"
+  },
+  "workstations": {
+    "active": "Activo · ",
+    "noWorkstations": "Ninguna estación vinculada aún",
+    "linkNew": "+ Vincular nueva estación",
+    "renameTitle": "Renombrar estación",
+    "namePlaceholder": "Ingresa un nombre",
+    "removeTitle": "¿Eliminar \"{{name}}\"?",
+    "removeMessage": "Siempre puedes volver a vincularla.",
+    "removeActiveTitle": "Eliminar estación activa",
+    "removeActiveMessage": "¿Qué deseas hacer después de eliminar \"{{name}}\"?",
+    "switchToExisting": "Cambiar a una estación existente",
+    "linkNewWorkstation": "Vincular una nueva estación",
+    "rememberChoice": "Recordar mi elección"
+  },
+  "workstationInfo": {
+    "offline": "Estación sin conexión — información no disponible",
+    "sleeping": "La estación está en suspensión",
+    "operatingSystem": "Sistema Operativo",
+    "storage": "Almacenamiento",
+    "usedOf": "usado de",
+    "available": "disponible",
+    "unlink": "Desvincular estación",
+    "renameTitle": "Renombrar estación",
+    "renameHint": "Deja en blanco para restaurar el nombre predeterminado",
+    "unlinkTitle": "Desvincular estación",
+    "unlinkMessage": "¿Eliminar esta estación de tu lista?",
+    "whatToDo": "¿Qué deseas hacer?",
+    "switchToAvailable": "Cambiar a estación disponible",
+    "linkNew": "Vincular nueva estación"
+  },
+  "settings": {
+    "removeActiveHeader": "Al eliminar la estación activa",
+    "askEveryTime": "Preguntar siempre",
+    "askEveryTimeDesc": "Mostrar confirmación al eliminar la estación activa",
+    "switchToExisting": "Cambiar a existente",
+    "switchToExistingDesc": "Cambiar automáticamente a la estación usada más recientemente",
+    "linkNewWorkstation": "Vincular nueva estación",
+    "linkNewWorkstationDesc": "Ir a la pantalla de vinculación para conectar una nueva estación"
+  },
+  "editor": {
+    "unavailableTitle": "Editor no disponible",
+    "discardTitle": "¿Descartar cambios?",
+    "discardMessage": "Los cambios no guardados en este archivo se perderán.",
+    "discardConfirm": "Descartar"
+  }
+}

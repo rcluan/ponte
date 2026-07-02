@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import type { TerminalOutputMessage, EditorSessionEndMessage } from '@ponte/shared';
@@ -25,6 +26,7 @@ function generateSessionId(): string {
 }
 
 export default function EditorScreen() {
+  const { t } = useTranslation();
   const { path: filePath, name } = useLocalSearchParams<{ path: string; name?: string }>();
   const navigation = useNavigation();
   const webViewRef = useRef<WebView>(null);
@@ -61,7 +63,7 @@ export default function EditorScreen() {
         if (sid !== sessionId) return;
         startedRef.current = false;
         if (error) {
-          Alert.alert('Editor unavailable', error, [{ text: 'OK', onPress: () => router.back() }]);
+          Alert.alert(t('editor.unavailableTitle'), error, [{ text: t('common.ok'), onPress: () => router.back() }]);
         } else {
           router.back();
         }
@@ -97,9 +99,9 @@ export default function EditorScreen() {
   }
 
   function confirmDiscard() {
-    Alert.alert('Discard changes?', 'Any unsaved changes to this file will be lost.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => sendKeys('\x1b:q!\r') },
+    Alert.alert(t('editor.discardTitle'), t('editor.discardMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('editor.discardConfirm'), style: 'destructive', onPress: () => sendKeys('\x1b:q!\r') },
     ]);
   }
 

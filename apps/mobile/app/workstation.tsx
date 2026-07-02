@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import type { WorkstationInfoMessage } from '@ponte/shared';
 import * as wsClient from '../src/ws-client';
 import type { ConnStatus } from '../src/ws-client';
@@ -36,6 +37,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function WorkstationScreen() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<ConnStatus>(wsClient.getStatus());
   const [info, setInfo] = useState<WorkstationInfoMessage | null>(null);
   const [hibernating, setHibernating] = useState(wsClient.getHibernating());
@@ -106,10 +108,10 @@ export default function WorkstationScreen() {
   }
 
   function handleUnlink() {
-    Alert.alert('Unlink workstation', 'Remove this workstation from your list?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('workstationInfo.unlinkTitle'), t('workstationInfo.unlinkMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('common.remove'),
         style: 'destructive',
         onPress: async () => {
           wsClient.disconnect();
@@ -137,10 +139,9 @@ export default function WorkstationScreen() {
             wsClient.bumpVersion();
             router.back();
           } else {
-            // 'ask' — let the user decide
-            Alert.alert('What would you like to do?', undefined, [
+            Alert.alert(t('workstationInfo.whatToDo'), undefined, [
               {
-                text: 'Switch to available workstation',
+                text: t('workstationInfo.switchToAvailable'),
                 onPress: async () => {
                   const next = [...remaining].sort(
                     (a, b) => (b.lastConnectedAt ?? 0) - (a.lastConnectedAt ?? 0),
@@ -152,13 +153,13 @@ export default function WorkstationScreen() {
                 },
               },
               {
-                text: 'Link new workstation',
+                text: t('workstationInfo.linkNew'),
                 onPress: () => {
                   wsClient.bumpVersion();
                   router.back();
                 },
               },
-              { text: 'Cancel', style: 'cancel' },
+              { text: t('common.cancel'), style: 'cancel' },
             ]);
           }
         },
@@ -176,10 +177,10 @@ export default function WorkstationScreen() {
       {hibernating ? (
         <View style={styles.center}>
           <Text style={styles.sleepIcon}>🌙</Text>
-          <Text style={styles.offline}>Workstation is sleeping</Text>
+          <Text style={styles.offline}>{t('workstationInfo.sleeping')}</Text>
         </View>
       ) : status === 'disconnected' ? (
-        <Text style={styles.offline}>Workstation offline — info unavailable</Text>
+        <Text style={styles.offline}>{t('workstationInfo.offline')}</Text>
       ) : !info ? (
         <View style={styles.center}>
           <ActivityIndicator color="#6366f1" size="large" />
@@ -201,34 +202,34 @@ export default function WorkstationScreen() {
           )}
 
           <View style={styles.row}>
-            <Text style={styles.label}>Operating System</Text>
+            <Text style={styles.label}>{t('workstationInfo.operatingSystem')}</Text>
             <Text style={styles.value}>{info.osName} {info.osVersion}</Text>
           </View>
 
           <View style={styles.row}>
-            <Text style={styles.label}>Storage</Text>
+            <Text style={styles.label}>{t('workstationInfo.storage')}</Text>
             <Text style={styles.value}>
-              {formatBytes(usedStorage)} used of {formatBytes(info.totalStorage)}
+              {formatBytes(usedStorage)} {t('workstationInfo.usedOf')} {formatBytes(info.totalStorage)}
             </Text>
             {info.totalStorage > 0 && (
               <View style={styles.barTrack}>
                 <View style={[styles.barFill, { width: `${Math.min(usedFraction * 100, 100)}%` }]} />
               </View>
             )}
-            <Text style={styles.available}>{formatBytes(info.freeStorage)} available</Text>
+            <Text style={styles.available}>{formatBytes(info.freeStorage)} {t('workstationInfo.available')}</Text>
           </View>
         </View>
       )}
 
       <TouchableOpacity onPress={handleUnlink} style={styles.unlinkBtn}>
-        <Text style={styles.unlinkBtnText}>Unlink workstation</Text>
+        <Text style={styles.unlinkBtnText}>{t('workstationInfo.unlink')}</Text>
       </TouchableOpacity>
 
       {/* Rename modal */}
       <Modal visible={renaming} transparent animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Rename workstation</Text>
+            <Text style={styles.modalTitle}>{t('workstationInfo.renameTitle')}</Text>
             <TextInput
               style={styles.input}
               value={renameText}
@@ -240,15 +241,13 @@ export default function WorkstationScreen() {
               returnKeyType="done"
               onSubmitEditing={commitRename}
             />
-            <Text style={styles.modalHint}>
-              Leave blank to restore the default name
-            </Text>
+            <Text style={styles.modalHint}>{t('workstationInfo.renameHint')}</Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => setRenaming(false)} style={styles.modalBtn}>
-                <Text style={styles.modalBtnText}>Cancel</Text>
+                <Text style={styles.modalBtnText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={commitRename} style={[styles.modalBtn, styles.modalBtnPrimary]}>
-                <Text style={[styles.modalBtnText, styles.modalBtnPrimaryText]}>Save</Text>
+                <Text style={[styles.modalBtnText, styles.modalBtnPrimaryText]}>{t('common.save')}</Text>
               </TouchableOpacity>
             </View>
           </View>

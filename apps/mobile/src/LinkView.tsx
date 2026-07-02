@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import type { PairingResultMessage } from '@ponte/shared';
 import { addLinkedWorkstation } from './storage';
 import * as wsClient from './ws-client';
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function LinkView({ onLinked }: Props) {
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [step, setStep] = useState<Step>('welcome');
   const [scannedLink, setScannedLink] = useState<ScannedLink | null>(null);
@@ -53,7 +55,7 @@ export function LinkView({ onLinked }: Props) {
             }
           });
         } else {
-          setErrorMsg('Incorrect code. Please try again.');
+          setErrorMsg(t('link.incorrectCode'));
           setCode('');
           setStep('enter-code');
         }
@@ -89,7 +91,7 @@ export function LinkView({ onLinked }: Props) {
         wsClient.send({ type: 'PairingRequest' });
       } else if (status === 'disconnected') {
         unsub();
-        setErrorMsg('Could not reach the workstation. Check that both are on the same network.');
+        setErrorMsg(t('link.connectionError'));
         setStep('error');
       }
     });
@@ -116,13 +118,11 @@ export function LinkView({ onLinked }: Props) {
       <View style={styles.container}>
         <View style={styles.hero}>
           <Text style={styles.heroIcon}>💻</Text>
-          <Text style={styles.heroTitle}>Unleash your skills{'\n'}from anywhere</Text>
-          <Text style={styles.heroSub}>
-            Connect your mobile to a workstation and browse files, run commands, and open a terminal — all from your phone.
-          </Text>
+          <Text style={styles.heroTitle}>{t('link.headline')}</Text>
+          <Text style={styles.heroSub}>{t('link.subheadline')}</Text>
         </View>
         <TouchableOpacity style={styles.button} onPress={() => setStep('scan')}>
-          <Text style={styles.buttonText}>Link Workstation</Text>
+          <Text style={styles.buttonText}>{t('link.cta')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -133,9 +133,9 @@ export function LinkView({ onLinked }: Props) {
   if (!permission.granted) {
     return (
       <View style={styles.container}>
-        <Text style={styles.text}>Camera access is required to scan the QR code</Text>
+        <Text style={styles.text}>{t('link.cameraPermission')}</Text>
         <TouchableOpacity style={styles.button} onPress={requestPermission}>
-          <Text style={styles.buttonText}>Grant Permission</Text>
+          <Text style={styles.buttonText}>{t('link.grantPermission')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -144,7 +144,7 @@ export function LinkView({ onLinked }: Props) {
   if (step === 'scan') {
     return (
       <View style={styles.container}>
-        <Text style={styles.text}>Scan the QR code shown in your desktop app</Text>
+        <Text style={styles.text}>{t('link.scanInstruction')}</Text>
         <CameraView
           style={styles.camera}
           barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
@@ -154,7 +154,7 @@ export function LinkView({ onLinked }: Props) {
           style={styles.linkBtn}
           onPress={() => { scannedRef.current = false; setStep('welcome'); }}
         >
-          <Text style={styles.linkText}>Cancel</Text>
+          <Text style={styles.linkText}>{t('link.cancel')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -164,7 +164,7 @@ export function LinkView({ onLinked }: Props) {
     return (
       <View style={styles.container}>
         <ActivityIndicator color="#6366f1" size="large" />
-        <Text style={styles.subtitle}>Connecting to workstation…</Text>
+        <Text style={styles.subtitle}>{t('link.connecting')}</Text>
       </View>
     );
   }
@@ -175,13 +175,13 @@ export function LinkView({ onLinked }: Props) {
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Text style={styles.title}>Enter pairing code</Text>
-        <Text style={styles.text}>Type the 6-digit code shown on your computer</Text>
+        <Text style={styles.title}>{t('link.enterCodeTitle')}</Text>
+        <Text style={styles.text}>{t('link.enterCodeInstruction')}</Text>
         {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
         <TextInput
           style={styles.codeInput}
           value={code}
-          onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
           keyboardType="number-pad"
           maxLength={6}
           placeholder="------"
@@ -197,11 +197,11 @@ export function LinkView({ onLinked }: Props) {
           {step === 'verifying' ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={styles.buttonText}>Confirm</Text>
+            <Text style={styles.buttonText}>{t('link.confirm')}</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity onPress={retry} style={styles.linkBtn}>
-          <Text style={styles.linkText}>Scan a different QR code</Text>
+          <Text style={styles.linkText}>{t('link.scanDifferent')}</Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     );
@@ -209,10 +209,10 @@ export function LinkView({ onLinked }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.errorTitle}>Connection failed</Text>
+      <Text style={styles.errorTitle}>{t('link.connectionFailed')}</Text>
       <Text style={styles.text}>{errorMsg}</Text>
       <TouchableOpacity style={styles.button} onPress={retry}>
-        <Text style={styles.buttonText}>Try Again</Text>
+        <Text style={styles.buttonText}>{t('link.tryAgain')}</Text>
       </TouchableOpacity>
     </View>
   );
