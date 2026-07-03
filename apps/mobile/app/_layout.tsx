@@ -22,6 +22,8 @@ export default function RootLayout() {
         <Stack.Screen name="viewer" options={{ title: t('screens.preview') }} />
         <Stack.Screen name="editor" options={{ title: t('screens.editor') }} />
         <Stack.Screen name="terminal" options={{ title: t('screens.terminal') }} />
+        <Stack.Screen name="auth" options={{ title: t('screens.auth') }} />
+        <Stack.Screen name="paywall" options={{ title: t('screens.paywall') }} />
       </Stack>
     </>
   );

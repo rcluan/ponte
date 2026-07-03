@@ -218,7 +218,17 @@ export default function WorkstationsTab() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
 
-      <TouchableOpacity style={styles.addBtn} onPress={() => router.push('/link')}>
+      <TouchableOpacity
+        style={styles.addBtn}
+        onPress={async () => {
+          const list = await getLinkedWorkstations();
+          if (list.length > 0) {
+            router.push('/auth');
+          } else {
+            router.push('/link');
+          }
+        }}
+      >
         <Text style={styles.addBtnText}>{t('workstations.linkNew')}</Text>
       </TouchableOpacity>
 

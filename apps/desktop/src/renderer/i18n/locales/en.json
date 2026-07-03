@@ -1,12 +1,4 @@
 {
-  "login": {
-    "tagline": "Your workstation, anywhere",
-    "emailLabel": "Email",
-    "emailPlaceholder": "you@example.com",
-    "passwordLabel": "Password",
-    "signingIn": "Signing in…",
-    "signIn": "Sign In"
-  },
   "qr": {
     "title": "Link Workstation",
     "subtitle": "Scan with the Ponte mobile app",

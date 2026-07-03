@@ -7,20 +7,17 @@ const translations: Record<Lang, Record<string, string>> = {
   en: {
     'tray.showQrCode': 'Show QR Code',
     'tray.preventSleep': 'Prevent Sleep',
-    'tray.signOut': 'Sign Out',
-    'tray.close': 'Close',
+    'tray.quit': 'Quit Ponte',
   },
   pt: {
     'tray.showQrCode': 'Mostrar QR Code',
     'tray.preventSleep': 'Evitar hibernação',
-    'tray.signOut': 'Sair',
-    'tray.close': 'Fechar',
+    'tray.quit': 'Sair do Ponte',
   },
   es: {
     'tray.showQrCode': 'Mostrar código QR',
     'tray.preventSleep': 'Evitar suspensión',
-    'tray.signOut': 'Cerrar sesión',
-    'tray.close': 'Cerrar',
+    'tray.quit': 'Salir de Ponte',
   },
 };
 

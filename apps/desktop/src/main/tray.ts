@@ -10,8 +10,7 @@ let tray: Tray | null = null;
 interface TrayHandlers {
   onShowQrCode: () => void;
   onToggleSleepBlocker: (enabled: boolean) => void;
-  onSignOut: () => void;
-  onClose: () => void;
+  onQuit: () => void;
 }
 
 export function setupTray(handlers: TrayHandlers): void {
@@ -29,9 +28,7 @@ export function setupTray(handlers: TrayHandlers): void {
         click: (item) => handlers.onToggleSleepBlocker(item.checked),
       },
       { type: 'separator' },
-      { label: t('tray.signOut'), click: handlers.onSignOut },
-      { type: 'separator' },
-      { label: t('tray.close'), click: handlers.onClose },
+      { label: t('tray.quit'), click: handlers.onQuit },
     ]),
   );
 }

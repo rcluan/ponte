@@ -25,8 +25,6 @@ function writeFile(data: WorkstationFile): void {
   fs.writeFileSync(WORKSTATION_FILE, JSON.stringify(data), 'utf-8');
 }
 
-// Stable UUID that persists across sign-outs and reboots.
-// Generated once on first run, never regenerated.
 export function getLocalId(): string {
   const data = readFile();
   if (!data.localId) {
@@ -57,7 +55,7 @@ export function getIpAddress(): string | null {
   return null;
 }
 
-export async function registerWorkstation(token: string): Promise<string> {
+export async function registerWorkstation(): Promise<string> {
   if (process.env['NODE_ENV'] === 'development') {
     const id = getLocalId();
     saveWorkstationId(id);
@@ -67,10 +65,7 @@ export async function registerWorkstation(token: string): Promise<string> {
   const base = process.env['PONTE_API_URL'] ?? 'http://localhost:3001';
   const res = await fetch(`${base}/workstations/register`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       localId: getLocalId(),
       ipAddress: getIpAddress(),

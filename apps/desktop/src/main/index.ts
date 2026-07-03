@@ -2,9 +2,8 @@ import { app, ipcMain, BrowserWindow, powerMonitor, powerSaveBlocker } from 'ele
 import os from 'os';
 import fsPromises from 'fs/promises';
 import nodePath from 'path';
-import { createAuthWindow, createQrCodeWindow, createPairingCodeWindow } from './windows.js';
+import { createQrCodeWindow, createPairingCodeWindow } from './windows.js';
 import { setupTray, destroyTray } from './tray.js';
-import { loadPersistedAuth, saveAuth, clearAuth, loginWithApi, getToken } from './auth.js';
 import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './workstation.js';
 import { PtyManager } from './pty-manager.js';
 import { getSystemInfo } from './system-info.js';
@@ -66,7 +65,6 @@ function mimeTypeFor(filePath: string): string {
 
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
-let authWindow: BrowserWindow | null = null;
 let sleepBlockerId: number | null = null;
 let qrWindow: BrowserWindow | null = null;
 let pairingWindow: BrowserWindow | null = null;
@@ -83,14 +81,6 @@ function clearPairing(): void {
   pairingWindow = null;
 }
 
-function showAuthWindow(): void {
-  if (!authWindow || authWindow.isDestroyed()) {
-    authWindow = createAuthWindow();
-  }
-  app.dock?.show();
-  authWindow.show();
-}
-
 function showQrCodeWindow(): void {
   if (qrWindow && !qrWindow.isDestroyed()) {
     qrWindow.focus();
@@ -100,7 +90,6 @@ function showQrCodeWindow(): void {
 }
 
 async function enterTrayMode(): Promise<void> {
-  authWindow?.hide();
   app.dock?.hide();
 
   setupTray({
@@ -115,18 +104,9 @@ async function enterTrayMode(): Promise<void> {
         sleepBlockerId = null;
       }
     },
-    onSignOut() {
+    onQuit() {
       if (sleepBlockerId !== null) { powerSaveBlocker.stop(sleepBlockerId); sleepBlockerId = null; }
       ptyManager.killAll();
-      clearAuth();
-      disconnectFromApi();
-      destroyTray();
-      showAuthWindow();
-    },
-    onClose() {
-      if (sleepBlockerId !== null) { powerSaveBlocker.stop(sleepBlockerId); sleepBlockerId = null; }
-      ptyManager.killAll();
-      clearAuth();
       disconnectFromApi();
       destroyTray();
       app.quit();
@@ -155,9 +135,6 @@ async function enterTrayMode(): Promise<void> {
     });
   });
 
-  // Best-effort: tell mobile the machine is sleeping before the OS suspends.
-  // On resume, force an immediate reconnect — OS timers don't fire during
-  // sleep so the regular backoff reconnect may never trigger.
   powerMonitor.on('suspend', () => {
     console.log('[power] suspend — notifying mobile');
     sendToApi({ type: 'WorkstationHibernating', workstationId });
@@ -280,7 +257,6 @@ async function enterTrayMode(): Promise<void> {
 }
 
 app.whenReady().then(async () => {
-  // Renderer requests QR code data
   ipcMain.handle('pairing:get', () => pendingPairingCode);
 
   ipcMain.handle('qrcode:get', async () => {
@@ -290,37 +266,17 @@ app.whenReady().then(async () => {
     return { dataUrl, workstationId, name: os.hostname() };
   });
 
-  ipcMain.handle('auth:login', async (_event, email: string, password: string) => {
-    const result = await loginWithApi(email, password);
-    if (result.ok) {
-      saveAuth({ token: result.token, email });
-      try {
-        await registerWorkstation(result.token);
-      } catch (err) {
-        console.error('[workstation] registration failed:', err);
-      }
-      await enterTrayMode();
-    }
-    return result;
-  });
-
-  const saved = loadPersistedAuth();
-  if (saved) {
-    // Re-register on every sign-in to keep IP and hostname fresh
-    try {
-      const token = getToken();
-      if (token) await registerWorkstation(token);
-    } catch (err) {
-      console.error('[workstation] registration failed:', err);
-    }
-    await enterTrayMode();
-  } else {
-    showAuthWindow();
+  try {
+    await registerWorkstation();
+  } catch (err) {
+    console.error('[workstation] registration failed:', err);
   }
+
+  await enterTrayMode();
 });
 
 app.on('window-all-closed', () => {
-  // intentionally empty — the process lives in the tray after login
+  // intentionally empty — the process lives in the tray
 });
 
 app.on('before-quit', () => {

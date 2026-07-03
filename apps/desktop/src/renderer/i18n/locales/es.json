@@ -1,12 +1,4 @@
 {
-  "login": {
-    "tagline": "Tu estación, en cualquier lugar",
-    "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "tu@ejemplo.com",
-    "passwordLabel": "Contraseña",
-    "signingIn": "Iniciando sesión…",
-    "signIn": "Iniciar sesión"
-  },
   "qr": {
     "title": "Vincular Estación",
     "subtitle": "Escanea con la app Ponte en tu móvil",

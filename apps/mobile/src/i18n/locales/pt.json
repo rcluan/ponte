@@ -25,7 +25,9 @@
     "settings": "Configurações",
     "preview": "Visualizar",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "auth": "Entrar",
+    "paywall": "Upgrade para Pro"
   },
   "link": {
     "headline": "Liberte suas habilidades\nde qualquer lugar",
@@ -110,5 +112,27 @@
     "discardTitle": "Descartar alterações?",
     "discardMessage": "As alterações não salvas neste arquivo serão perdidas.",
     "discardConfirm": "Descartar"
+  },
+  "auth": {
+    "subtitle": "Entre para vincular estações adicionais",
+    "signIn": "Entrar",
+    "createAccount": "Criar Conta",
+    "emailPlaceholder": "voce@exemplo.com",
+    "passwordPlaceholder": "Senha",
+    "passwordHint": "Mínimo de 8 caracteres",
+    "continue": "Continuar",
+    "errorNetwork": "Não foi possível conectar ao servidor. Verifique sua conexão.",
+    "errorNoWorkstation": "Nenhuma estação disponível para autenticação.",
+    "errorGeneric": "Algo deu errado. Tente novamente."
+  },
+  "paywall": {
+    "badge": "Pro",
+    "title": "Upgrade para Pro",
+    "subtitle": "Vincule várias estações e desbloqueie a experiência completa do Ponte.",
+    "feature1": "Estações ilimitadas",
+    "feature2": "Suporte prioritário",
+    "feature3": "Acesso antecipado a novos recursos",
+    "cta": "Em breve",
+    "back": "Voltar"
   }
 }

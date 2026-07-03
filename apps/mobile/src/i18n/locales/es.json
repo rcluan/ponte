@@ -25,7 +25,9 @@
     "settings": "Configuración",
     "preview": "Vista previa",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "auth": "Iniciar sesión",
+    "paywall": "Mejorar a Pro"
   },
   "link": {
     "headline": "Desata tus habilidades\ndesde cualquier lugar",
@@ -110,5 +112,27 @@
     "discardTitle": "¿Descartar cambios?",
     "discardMessage": "Los cambios no guardados en este archivo se perderán.",
     "discardConfirm": "Descartar"
+  },
+  "auth": {
+    "subtitle": "Inicia sesión para vincular estaciones adicionales",
+    "signIn": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "passwordPlaceholder": "Contraseña",
+    "passwordHint": "Mínimo 8 caracteres",
+    "continue": "Continuar",
+    "errorNetwork": "No se pudo conectar al servidor. Verifica tu conexión.",
+    "errorNoWorkstation": "No hay estación disponible para autenticar.",
+    "errorGeneric": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "paywall": {
+    "badge": "Pro",
+    "title": "Mejora a Pro",
+    "subtitle": "Vincula múltiples estaciones y desbloquea la experiencia completa de Ponte.",
+    "feature1": "Estaciones ilimitadas",
+    "feature2": "Soporte prioritario",
+    "feature3": "Acceso anticipado a nuevas funciones",
+    "cta": "Próximamente",
+    "back": "Volver"
   }
 }

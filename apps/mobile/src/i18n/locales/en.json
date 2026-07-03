@@ -25,7 +25,9 @@
     "settings": "Settings",
     "preview": "Preview",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "auth": "Sign In",
+    "paywall": "Upgrade to Pro"
   },
   "link": {
     "headline": "Unleash your skills\nfrom anywhere",
@@ -110,5 +112,27 @@
     "discardTitle": "Discard changes?",
     "discardMessage": "Any unsaved changes to this file will be lost.",
     "discardConfirm": "Discard"
+  },
+  "auth": {
+    "subtitle": "Sign in to link additional workstations",
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "emailPlaceholder": "you@example.com",
+    "passwordPlaceholder": "Password",
+    "passwordHint": "At least 8 characters",
+    "continue": "Continue",
+    "errorNetwork": "Could not reach the server. Check your connection.",
+    "errorNoWorkstation": "No workstation available to authenticate with.",
+    "errorGeneric": "Something went wrong. Please try again."
+  },
+  "paywall": {
+    "badge": "Pro",
+    "title": "Upgrade to Pro",
+    "subtitle": "Link multiple workstations and unlock the full Ponte experience.",
+    "feature1": "Unlimited workstations",
+    "feature2": "Priority support",
+    "feature3": "Early access to new features",
+    "cta": "Coming Soon",
+    "back": "Go Back"
   }
 }

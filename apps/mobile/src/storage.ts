@@ -15,6 +15,7 @@ export type SortDirection = 'asc' | 'desc';
 export interface SortPref { field: SortField; direction: SortDirection; }
 export type RemoveActivePreference = 'ask' | 'switch' | 'link-new';
 
+const USER_TOKEN_KEY = '@ponte/user_token';
 const WORKSTATIONS_KEY = '@ponte/linked_workstations';
 const ACTIVE_ID_KEY = '@ponte/active_workstation_id';
 const LEGACY_KEY = '@ponte/linked-workstation'; // pre-multi migration
@@ -22,6 +23,19 @@ const VIEW_MODE_KEY = '@ponte/view-mode';
 const SORT_PREF_KEY = '@ponte/sort-pref';
 const REMOVE_ACTIVE_PREF_KEY = '@ponte/remove_active_pref';
 const SHOW_HIDDEN_KEY = '@ponte/show_hidden';
+
+// User session token (set after login for multi-workstation access)
+export async function getUserToken(): Promise<string | null> {
+  return AsyncStorage.getItem(USER_TOKEN_KEY);
+}
+
+export async function saveUserToken(token: string): Promise<void> {
+  await AsyncStorage.setItem(USER_TOKEN_KEY, token);
+}
+
+export async function clearUserToken(): Promise<void> {
+  await AsyncStorage.removeItem(USER_TOKEN_KEY);
+}
 
 // One-time migration from single-workstation storage
 async function migrate(): Promise<void> {

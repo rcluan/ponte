@@ -7,17 +7,67 @@ import {
   addPendingFileRequest,
   removePendingFileRequest,
 } from './store.js';
+import { registerUser, loginUser, getUserByToken } from './users.js';
+
+function extractToken(header: string | undefined): string | null {
+  if (!header?.startsWith('Bearer ')) return null;
+  return header.slice(7);
+}
 
 export async function registerRoutes(app: FastifyInstance): Promise<void> {
   app.get('/health', async () => ({ status: 'ok' }));
 
-  // Auth skeleton — TODO: validate credentials and issue real JWT
   app.post<{ Body: { email: string; password: string } }>(
-    '/auth/login',
-    async (_req, _reply) => {
-      return { token: 'dev-token' };
+    '/auth/register',
+    async (req, reply) => {
+      const { email, password } = req.body;
+      if (!email || !password) {
+        reply.code(400);
+        return { error: 'email and password are required' };
+      }
+      if (password.length < 8) {
+        reply.code(400);
+        return { error: 'Password must be at least 8 characters' };
+      }
+      const result = registerUser(email, password);
+      if (!result.ok) {
+        reply.code(409);
+        return { error: result.error };
+      }
+      return { token: result.token };
     },
   );
+
+  app.post<{ Body: { email: string; password: string } }>(
+    '/auth/login',
+    async (req, reply) => {
+      const { email, password } = req.body;
+      if (!email || !password) {
+        reply.code(400);
+        return { error: 'email and password are required' };
+      }
+      const result = loginUser(email, password);
+      if (!result.ok) {
+        reply.code(401);
+        return { error: result.error };
+      }
+      return { token: result.token };
+    },
+  );
+
+  app.get('/me/membership', async (req, reply) => {
+    const token = extractToken(req.headers.authorization);
+    if (!token) {
+      reply.code(401);
+      return { error: 'Authorization required' };
+    }
+    const user = getUserByToken(token);
+    if (!user) {
+      reply.code(401);
+      return { error: 'Invalid token' };
+    }
+    return { plan: user.plan };
+  });
 
   // Reconnect check — returns whether a fresh pairing code is required
   app.post<{
@@ -77,8 +127,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     }
   });
 
-  // Workstation registration — idempotent by localId
-  // TODO: require Authorization header with valid token
+  // Workstation registration — no user auth required (daemon)
   app.post<{
     Body: { localId: string; hostname: string; os: string; ipAddress?: string };
   }>('/workstations/register', async (req, reply) => {

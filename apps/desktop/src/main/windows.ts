@@ -1,4 +1,4 @@
-import { BrowserWindow, shell } from 'electron';
+import { BrowserWindow } from 'electron';
 import { join } from 'path';
 
 function buildPreferences() {
@@ -7,31 +7,6 @@ function buildPreferences() {
     contextIsolation: true,
     nodeIntegration: false,
   };
-}
-
-export function createAuthWindow(): BrowserWindow {
-  const win = new BrowserWindow({
-    width: 420,
-    height: 540,
-    resizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    title: 'Ponte',
-    webPreferences: buildPreferences(),
-  });
-
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
-    return { action: 'deny' };
-  });
-
-  if (process.env['NODE_ENV'] === 'development' && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL']);
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'));
-  }
-
-  return win;
 }
 
 export function createPairingCodeWindow(): BrowserWindow {
