@@ -10,11 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ponte/shared": "workspace:*",
     "@fastify/websocket": "^11.0.2",
+    "@ponte/shared": "workspace:*",
+    "better-sqlite3": "^12.11.1",
     "fastify": "^5.3.2"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   }

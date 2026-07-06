@@ -1,21 +1,32 @@
 import type { WebSocket } from '@fastify/websocket';
 import type { FileDataMessage } from '@ponte/shared';
+import db from './db.js';
 
-// Registered workstations (persisted across WS reconnects)
-interface WorkstationRecord {
+interface WorkstationRow {
   workstationId: string;
   localId: string;
   hostname: string;
   os: string;
   ipAddress: string | null;
+  registeredAt: number;
+  lastSeenAt: number;
 }
 
-const registeredWorkstations = new Map<string, WorkstationRecord>(); // workstationId → record
-const localIdIndex = new Map<string, string>(); // localId → workstationId
+const upsertWorkstationStmt = db.prepare(`
+  INSERT INTO workstations (workstationId, localId, hostname, os, ipAddress, registeredAt, lastSeenAt)
+  VALUES (@workstationId, @localId, @hostname, @os, @ipAddress, @registeredAt, @lastSeenAt)
+  ON CONFLICT(localId) DO UPDATE SET
+    hostname     = excluded.hostname,
+    os           = excluded.os,
+    ipAddress    = excluded.ipAddress,
+    lastSeenAt   = excluded.lastSeenAt
+`);
 
-// Active WebSocket connections
-const workstationSockets = new Map<string, WebSocket>(); // workstationId → socket
-const mobileSockets = new Map<string, Set<WebSocket>>(); // workstationId → set of mobile sockets
+const getByLocalId = db.prepare(`SELECT * FROM workstations WHERE localId = ?`);
+
+// Active WebSocket connections — ephemeral, not persisted
+const workstationSockets = new Map<string, WebSocket>();
+const mobileSockets = new Map<string, Set<WebSocket>>();
 
 export function upsertWorkstation(data: {
   localId: string;
@@ -23,12 +34,15 @@ export function upsertWorkstation(data: {
   os: string;
   ipAddress: string | null;
 }): string {
-  let workstationId = localIdIndex.get(data.localId);
-  if (!workstationId) {
-    workstationId = data.localId; // localId is used as workstationId — idempotent by design
-    localIdIndex.set(data.localId, workstationId);
-  }
-  registeredWorkstations.set(workstationId, { workstationId, ...data });
+  const now = Date.now();
+  const existing = getByLocalId.get(data.localId) as WorkstationRow | undefined;
+  const workstationId = existing?.workstationId ?? data.localId;
+  upsertWorkstationStmt.run({
+    workstationId,
+    ...data,
+    registeredAt: existing?.registeredAt ?? now,
+    lastSeenAt: now,
+  });
   return workstationId;
 }
 

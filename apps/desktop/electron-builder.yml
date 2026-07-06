@@ -1,0 +1,48 @@
+appId: com.ponte.workstation
+productName: Ponte
+copyright: "Copyright © 2026 Ponte"
+
+directories:
+  output: release
+
+# Only ship the electron-vite compiled output; source stays out of the bundle
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+# Universal binary runs natively on both Apple Silicon and Intel Macs.
+# Code signing is skipped for now — users will need to right-click → Open on
+# first launch until a Developer ID certificate is configured.
+mac:
+  category: public.app-category.developer-tools
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch: [universal]
+
+dmg:
+  sign: false
+
+# ── Windows ───────────────────────────────────────────────────────────────────
+# SmartScreen will warn on unsigned installers. Users click "More info → Run anyway".
+# Add a code signing certificate to signtool when ready.
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: true
+  perMachine: false
+
+# ── Linux ─────────────────────────────────────────────────────────────────────
+linux:
+  category: Development
+  target:
+    - target: AppImage
+      arch: [x64]

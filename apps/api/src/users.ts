@@ -1,8 +1,9 @@
 import { randomUUID, scryptSync, randomBytes, timingSafeEqual } from 'crypto';
+import db from './db.js';
 
 export type Plan = 'free' | 'paid';
 
-interface User {
+export interface User {
   userId: string;
   email: string;
   passwordHash: string;
@@ -10,9 +11,6 @@ interface User {
   plan: Plan;
   token: string;
 }
-
-const usersByEmail = new Map<string, User>();
-const usersByToken = new Map<string, User>();
 
 function hashPassword(password: string, salt: string): string {
   return scryptSync(password, salt, 64).toString('hex');
@@ -22,30 +20,35 @@ export type AuthResult =
   | { ok: true; token: string }
   | { ok: false; error: string };
 
+const insertUser = db.prepare(`
+  INSERT INTO users (userId, email, passwordHash, salt, plan, token)
+  VALUES (@userId, @email, @passwordHash, @salt, @plan, @token)
+`);
+
+const getByEmail = db.prepare(`SELECT * FROM users WHERE email = ?`);
+const getByToken = db.prepare(`SELECT * FROM users WHERE token = ?`);
+
 export function registerUser(email: string, password: string): AuthResult {
   const normalized = email.toLowerCase().trim();
-  if (usersByEmail.has(normalized)) {
+  if (getByEmail.get(normalized)) {
     return { ok: false, error: 'An account with this email already exists' };
   }
   const salt = randomBytes(16).toString('hex');
-  const passwordHash = hashPassword(password, salt);
-  const token = randomUUID();
   const user: User = {
     userId: randomUUID(),
     email: normalized,
-    passwordHash,
+    passwordHash: hashPassword(password, salt),
     salt,
     plan: 'free',
-    token,
+    token: randomUUID(),
   };
-  usersByEmail.set(normalized, user);
-  usersByToken.set(token, user);
-  return { ok: true, token };
+  insertUser.run(user);
+  return { ok: true, token: user.token };
 }
 
 export function loginUser(email: string, password: string): AuthResult {
   const normalized = email.toLowerCase().trim();
-  const user = usersByEmail.get(normalized);
+  const user = getByEmail.get(normalized) as User | undefined;
   if (!user) {
     return { ok: false, error: 'Invalid email or password' };
   }
@@ -58,5 +61,5 @@ export function loginUser(email: string, password: string): AuthResult {
 }
 
 export function getUserByToken(token: string): User | undefined {
-  return usersByToken.get(token);
+  return getByToken.get(token) as User | undefined;
 }
