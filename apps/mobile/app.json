@@ -6,11 +6,13 @@
     "scheme": "ponte",
     "ios": {
       "supportsTablet": false,
+      "bundleIdentifier": "io.ponteapp",
       "infoPlist": {
         "NSCameraUsageDescription": "Used to scan the QR code shown in your desktop app"
       }
     },
     "android": {
+      "package": "io.ponteapp",
       "permissions": [
         "android.permission.CAMERA"
       ]
