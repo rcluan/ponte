@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface LinkedWorkstation {
   workstationId: string;
-  api: string;           // HTTP base URL, e.g. http://192.168.1.27:3001
+  api: string;               // HTTP base URL, e.g. http://192.168.1.27:3001
   homeDirectory: string;
-  name: string;          // hostname — set at link time, kept current from WorkstationInfo
-  customName?: string;   // user-set display name; shown instead of name when present
+  name: string;              // hostname — set at link time, kept current from WorkstationInfo
+  customName?: string;       // user-set display name; shown instead of name when present
   lastConnectedAt?: number;
+  identityPublicKey?: string; // base64 X25519 public key from QR code, used for E2E encryption
 }
 
 export type ViewMode = 'list' | 'grid';
@@ -108,6 +109,11 @@ export async function getLinkedWorkstation(): Promise<LinkedWorkstation | null> 
     if (found) return found;
   }
   return list[0] ?? null;
+}
+
+export async function getWorkstationIdentityKey(workstationId: string): Promise<string | null> {
+  const list = await getLinkedWorkstations();
+  return list.find((w) => w.workstationId === workstationId)?.identityPublicKey ?? null;
 }
 
 // Preferences

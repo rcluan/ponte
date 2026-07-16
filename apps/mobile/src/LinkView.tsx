@@ -16,11 +16,12 @@ import type { PairingResultMessage } from '@ponte/shared';
 import { addLinkedWorkstation } from './storage';
 import * as wsClient from './ws-client';
 
-type Step = 'welcome' | 'scan' | 'connecting' | 'enter-code' | 'verifying' | 'error';
+type Step = 'welcome' | 'scan' | 'enter-link-code' | 'looking-up' | 'connecting' | 'enter-code' | 'verifying' | 'error';
 
 interface ScannedLink {
   workstationId: string;
   api: string;
+  publicKey?: string; // base64 X25519 identity key, present on Ponte desktop ≥ E2E release
 }
 
 interface Props {
@@ -33,8 +34,11 @@ export function LinkView({ onLinked }: Props) {
   const [step, setStep] = useState<Step>('welcome');
   const [scannedLink, setScannedLink] = useState<ScannedLink | null>(null);
   const [code, setCode] = useState('');
+  const [linkCode, setLinkCode] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [canCancel, setCanCancel] = useState(false);
   const scannedRef = useRef(false);
+  const cancelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const unsub = wsClient.onMessage((msg) => {
@@ -44,9 +48,11 @@ export function LinkView({ onLinked }: Props) {
         const result = msg as PairingResultMessage;
         if (result.accepted && scannedLink) {
           addLinkedWorkstation({
-            ...scannedLink,
+            workstationId: scannedLink.workstationId,
+            api: scannedLink.api,
             homeDirectory: result.homeDirectory ?? '',
             name: result.workstationName ?? scannedLink.workstationId,
+            identityPublicKey: scannedLink.publicKey,
           }).then(() => {
             if (onLinked) {
               onLinked();
@@ -83,13 +89,17 @@ export function LinkView({ onLinked }: Props) {
 
     setScannedLink(payload);
     setStep('connecting');
+    setCanCancel(false);
+    cancelTimerRef.current = setTimeout(() => setCanCancel(true), 30_000);
     wsClient.connect(payload.api, payload.workstationId);
 
     const unsub = wsClient.onStatus((status) => {
       if (status === 'connected') {
+        if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
         unsub();
         wsClient.send({ type: 'PairingRequest' });
       } else if (status === 'disconnected') {
+        if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
         unsub();
         setErrorMsg(t('link.connectionError'));
         setStep('error');
@@ -104,11 +114,59 @@ export function LinkView({ onLinked }: Props) {
     wsClient.send({ type: 'PairingCodeSubmit', code });
   }
 
+  async function submitLinkCode() {
+    const trimmed = linkCode.trim().toUpperCase();
+    if (trimmed.length < 4) return;
+    setStep('looking-up');
+    setErrorMsg('');
+    // Use the same API URL base as in dev; in production the mobile would use the cloud URL.
+    // We derive it from the last known workstation or fall back to localhost.
+    const apiBase = process.env['EXPO_PUBLIC_API_URL'] ?? 'http://localhost:3001';
+    try {
+      const res = await fetch(`${apiBase}/link-codes/${encodeURIComponent(trimmed)}`);
+      if (!res.ok) {
+        setErrorMsg(t('link.linkCodeNotFound'));
+        setStep('enter-link-code');
+        return;
+      }
+      const payload = (await res.json()) as ScannedLink;
+      if (!payload.workstationId || !payload.api) {
+        setErrorMsg(t('link.linkCodeNotFound'));
+        setStep('enter-link-code');
+        return;
+      }
+      // Proceed identically to QR scan from here
+      setScannedLink(payload);
+      setStep('connecting');
+      setCanCancel(false);
+      cancelTimerRef.current = setTimeout(() => setCanCancel(true), 30_000);
+      wsClient.connect(payload.api, payload.workstationId);
+      const unsub = wsClient.onStatus((status) => {
+        if (status === 'connected') {
+          if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
+          unsub();
+          wsClient.send({ type: 'PairingRequest' });
+        } else if (status === 'disconnected') {
+          if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
+          unsub();
+          setErrorMsg(t('link.connectionError'));
+          setStep('error');
+        }
+      });
+    } catch {
+      setErrorMsg(t('link.connectionError'));
+      setStep('enter-link-code');
+    }
+  }
+
   function retry() {
+    if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
     wsClient.disconnect();
     setScannedLink(null);
     setCode('');
+    setLinkCode('');
     setErrorMsg('');
+    setCanCancel(false);
     scannedRef.current = false;
     setStep('welcome');
   }
@@ -125,6 +183,46 @@ export function LinkView({ onLinked }: Props) {
           <Text style={styles.buttonText}>{t('link.cta')}</Text>
         </TouchableOpacity>
       </View>
+    );
+  }
+
+  if (step === 'enter-link-code' || step === 'looking-up') {
+    return (
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Text style={styles.title}>{t('link.enterLinkCode')}</Text>
+        <Text style={styles.text}>{t('link.linkCodeInstruction')}</Text>
+        {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
+        <TextInput
+          style={styles.codeInput}
+          value={linkCode}
+          onChangeText={(v) => setLinkCode(v.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8))}
+          keyboardType="default"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={8}
+          placeholder={t('link.linkCodePlaceholder')}
+          placeholderTextColor="#334155"
+          autoFocus
+          editable={step === 'enter-link-code'}
+        />
+        <TouchableOpacity
+          style={[styles.button, (linkCode.trim().length < 4 || step === 'looking-up') && styles.buttonDisabled]}
+          onPress={() => { void submitLinkCode(); }}
+          disabled={linkCode.trim().length < 4 || step === 'looking-up'}
+        >
+          {step === 'looking-up' ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.buttonText}>{t('link.confirm')}</Text>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setStep('scan')} style={styles.linkBtn}>
+          <Text style={styles.linkText}>{t('link.scanInstruction')}</Text>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -152,8 +250,11 @@ export function LinkView({ onLinked }: Props) {
         />
         <TouchableOpacity
           style={styles.linkBtn}
-          onPress={() => { scannedRef.current = false; setStep('welcome'); }}
+          onPress={() => { setLinkCode(''); setErrorMsg(''); setStep('enter-link-code'); }}
         >
+          <Text style={styles.linkText}>{t('link.enterLinkCode')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.linkBtn} onPress={() => { scannedRef.current = false; setStep('welcome'); }}>
           <Text style={styles.linkText}>{t('link.cancel')}</Text>
         </TouchableOpacity>
       </View>
@@ -165,6 +266,11 @@ export function LinkView({ onLinked }: Props) {
       <View style={styles.container}>
         <ActivityIndicator color="#6366f1" size="large" />
         <Text style={styles.subtitle}>{t('link.connecting')}</Text>
+        {canCancel && (
+          <TouchableOpacity onPress={retry} style={styles.linkBtn}>
+            <Text style={styles.linkText}>{t('link.cancelConnection')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   }

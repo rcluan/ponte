@@ -1,0 +1,55 @@
+SHELL := /bin/bash
+.SHELLFLAGS := -l -c
+
+PNPM := npx --yes pnpm@10.12.4
+
+.PHONY: dev api desktop mobile install _setup-electron _setup-sqlite
+
+# Install all workspace dependencies and build native modules
+install:
+	$(PNPM) install
+	$(MAKE) _setup-sqlite
+	$(MAKE) _setup-electron
+
+# Build better-sqlite3 native bindings via node-gyp
+_setup-sqlite:
+	@if [ ! -f node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3/build/Release/better_sqlite3.node ]; then \
+		echo "Building better-sqlite3 native module..."; \
+		cd node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3 && npx --yes node-gyp rebuild; \
+	fi
+
+# Extract the Electron binary from the cached zip if path.txt is missing
+_setup-electron:
+	@ELECTRON_DIR=$$(echo node_modules/.pnpm/electron@*/node_modules/electron) && \
+	if [ ! -f "$$ELECTRON_DIR/path.txt" ]; then \
+		echo "Extracting Electron binary..."; \
+		ZIP=$$(find ~/.cache/electron -name "electron-v*.zip" | head -1) && \
+		unzip -q -o "$$ZIP" -d "$$ELECTRON_DIR/dist" && \
+		chmod +x "$$ELECTRON_DIR/dist/electron" && \
+		printf "electron" > "$$ELECTRON_DIR/path.txt" && \
+		echo "Electron ready."; \
+	fi
+
+# Start all services: shared watcher, API, and desktop app
+dev: _check-modules
+	$(PNPM) dev
+
+# API server + shared watcher
+api: _check-modules
+	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/api
+
+# Desktop Electron app + shared watcher
+desktop: _check-modules
+	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
+
+# Mobile Expo app (interactive — choose platform at the prompt)
+mobile: _check-modules
+	$(PNPM) --filter @ponte/mobile start
+
+# Internal: warn if dependencies look uninstalled
+.PHONY: _check-modules
+_check-modules:
+	@if [ ! -f node_modules/.modules.yaml ]; then \
+		echo "⚠️  Dependencies not installed. Run: make install"; \
+		exit 1; \
+	fi

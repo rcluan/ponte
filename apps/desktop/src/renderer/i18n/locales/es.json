@@ -3,11 +3,16 @@
     "title": "Vincular Estación",
     "subtitle": "Escanea con la app Ponte en tu móvil",
     "imageAlt": "Código QR de la estación de trabajo",
-    "workstationLabel": "Estación"
+    "workstationLabel": "Estación",
+    "linkCodeHint": "¿Sin cámara? Usa este código en la app:"
   },
   "pairing": {
     "instruction": "Ingresa este código en la app móvil",
     "expiresIn": "Expira en {{count}}s",
     "expired": "Expirado"
+  },
+  "linking": {
+    "successTitle": "¡Conectado!",
+    "successSub": "Esta ventana se cerrará en breve."
   }
 }

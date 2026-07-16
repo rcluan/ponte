@@ -9,20 +9,21 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:         #080c18;
-      --surface:    #0f172a;
-      --surface-2:  #162032;
-      --border:     rgba(99,102,241,.18);
-      --accent:     #6366f1;
-      --accent-2:   #818cf8;
-      --glow:       rgba(99,102,241,.10);
-      --text:       #e2e8f0;
-      --text-2:     #94a3b8;
-      --text-3:     #475569;
-      --mono:       "SF Mono","Fira Code","Fira Mono",ui-monospace,monospace;
-      --sans:       system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      --r:          12px;
-      --max:        1120px;
+      --bg:             #080c18;
+      --surface:        #0f172a;
+      --surface-2:      #162032;
+      --border:         rgba(99,102,241,.18);
+      --accent:         #6366f1;
+      --accent-2:       #818cf8;
+      --glow:           rgba(99,102,241,.10);
+      --text:           #e2e8f0;
+      --text-2:         #94a3b8;
+      --text-3:         #475569;
+      --mono:           "SF Mono","Fira Code","Fira Mono",ui-monospace,monospace;
+      --sans:           system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --r:              12px;
+      --max:            1120px;
+      --detected-label: "Detected";
     }
 
     html { scroll-behavior: smooth; font-size: 16px; }
@@ -45,10 +46,7 @@
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    .nav-inner {
-      display: flex; align-items: center; justify-content: space-between;
-      height: 60px;
-    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
     .nav-logo { font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; color: var(--text); text-decoration: none; }
     .nav-logo span { color: var(--accent); }
     .nav-links { display: flex; gap: 32px; list-style: none; }
@@ -63,29 +61,18 @@
     .nav-cta:hover { background: var(--accent-2); transform: translateY(-1px); }
 
     /* Hero */
-    .hero {
-      padding: 96px 0 80px;
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 64px; align-items: center;
-    }
+    .hero { padding: 96px 0 80px; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
     .hero-eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: .78rem; font-weight: 600; letter-spacing: .08em;
       text-transform: uppercase; color: var(--accent-2); margin-bottom: 24px;
     }
     .hero-eyebrow::before {
-      content: ''; display: block;
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--accent);
-      animation: pulse 2s ease-in-out infinite;
+      content: ''; display: block; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); animation: pulse 2s ease-in-out infinite;
     }
     @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.4; transform:scale(1.4); } }
-
-    h1 {
-      font-size: clamp(2.6rem, 5vw, 4rem);
-      font-weight: 800; line-height: 1.1; letter-spacing: -.035em;
-      text-wrap: balance; margin-bottom: 20px;
-    }
+    h1 { font-size: clamp(2.6rem,5vw,4rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; margin-bottom: 20px; }
     h1 em { font-style: normal; color: var(--accent-2); }
     .hero-sub { font-size: 1.1rem; color: var(--text-2); line-height: 1.7; max-width: 480px; margin-bottom: 40px; }
     .hero-cta-group { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -105,8 +92,7 @@
     .mockup-wrap { display: flex; justify-content: center; align-items: center; position: relative; }
     .phone {
       width: 220px; background: #0b1120;
-      border: 1.5px solid rgba(99,102,241,.35); border-radius: 28px;
-      padding: 14px 10px 20px;
+      border: 1.5px solid rgba(99,102,241,.35); border-radius: 28px; padding: 14px 10px 20px;
       box-shadow: 0 0 0 6px rgba(14,22,44,.8), 0 0 80px rgba(99,102,241,.15), 0 30px 60px rgba(0,0,0,.5);
       position: relative; z-index: 2;
     }
@@ -121,11 +107,9 @@
     .phone-icon { font-size: .6rem; color: var(--text-3); }
     .file-list { padding: 6px 0; }
     .file-row {
-      display: flex; align-items: center; gap: 8px;
-      padding: 5px 10px;
+      display: flex; align-items: center; gap: 8px; padding: 5px 10px;
       font-family: var(--mono); font-size: .58rem; color: var(--text-2);
-      opacity: 0; transform: translateX(-4px);
-      animation: slide-in .3s forwards;
+      opacity: 0; transform: translateX(-4px); animation: slide-in .3s forwards;
     }
     .file-row:nth-child(1){animation-delay:.2s} .file-row:nth-child(2){animation-delay:.4s}
     .file-row:nth-child(3){animation-delay:.6s} .file-row:nth-child(4){animation-delay:.8s}
@@ -139,8 +123,7 @@
     .laptop {
       position: absolute; left: -64px; bottom: -24px; width: 280px;
       background: #0b1425; border: 1px solid rgba(99,102,241,.2);
-      border-radius: 10px; padding: 10px; z-index: 1;
-      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+      border-radius: 10px; padding: 10px; z-index: 1; box-shadow: 0 20px 60px rgba(0,0,0,.5);
     }
     .laptop-topbar { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; }
@@ -170,10 +153,7 @@
     /* Sections */
     section { padding: 88px 0; }
     section + section { border-top: 1px solid var(--border); }
-    .section-label {
-      font-size: .78rem; font-weight: 700; letter-spacing: .1em;
-      text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
-    }
+    .section-label { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
     h2 { font-size: clamp(1.8rem,3.5vw,2.5rem); font-weight: 800; letter-spacing: -.03em; text-wrap: balance; margin-bottom: 16px; }
     .section-intro { font-size: 1.05rem; color: var(--text-2); max-width: 560px; }
 
@@ -191,6 +171,13 @@
     .feat-icon { width:42px;height:42px;background:var(--glow);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;font-size:1.15rem; }
     .feat h3 { font-size:1.05rem;font-weight:700;letter-spacing:-.02em;margin-bottom:8px; }
     .feat p { font-size:.9rem;color:var(--text-2);line-height:1.65; }
+    .feat-security {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg,#0d1424 0%,#111827 60%,#0e1822 100%);
+      border-bottom: 2px solid var(--accent);
+    }
+    .feat-security:hover { background:linear-gradient(135deg,#111827 0%,#162032 100%); }
+    .feat-security .feat-icon { background:rgba(99,102,241,.14);border-color:rgba(99,102,241,.35); }
 
     /* Downloads */
     .download-header { margin-bottom:48px; }
@@ -207,7 +194,8 @@
     .platform-card:hover { border-color:var(--accent);background:var(--surface-2);transform:translateY(-2px); }
     .platform-card.is-detected { border-color:var(--accent);background:var(--surface-2);position:relative; }
     .platform-card.is-detected::after {
-      content:'Detected';position:absolute;top:-1px;right:12px;
+      content: var(--detected-label);
+      position:absolute;top:-1px;right:12px;
       background:var(--accent);color:#fff;font-size:.68rem;font-weight:700;
       letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:0 0 6px 6px;
     }
@@ -246,11 +234,11 @@
   <div class="wrap nav-inner">
     <a href="#" class="nav-logo">Ponte<span>.</span></a>
     <ul class="nav-links">
-      <li><a href="#how-it-works">How it works</a></li>
-      <li><a href="#features">Features</a></li>
-      <li><a href="#downloads">Download</a></li>
+      <li><a href="#how-it-works" data-i18n="nav.howItWorks">How it works</a></li>
+      <li><a href="#features"     data-i18n="nav.features">Features</a></li>
+      <li><a href="#downloads"    data-i18n="nav.download">Download</a></li>
     </ul>
-    <a href="#downloads" class="nav-cta">Download</a>
+    <a href="#downloads" class="nav-cta" data-i18n="nav.download">Download</a>
   </div>
 </nav>
 
@@ -260,18 +248,18 @@
   <div class="wrap">
     <div class="hero">
       <div class="hero-text">
-        <div class="hero-eyebrow">Now in beta</div>
-        <h1>Your workstation,<br><em>anywhere.</em></h1>
-        <p class="hero-sub">
+        <div class="hero-eyebrow" data-i18n="hero.eyebrow">Now in beta</div>
+        <h1 data-i18n-html="hero.headline">Your workstation,<br><em>anywhere.</em></h1>
+        <p class="hero-sub" data-i18n="hero.sub">
           Browse files, run terminal commands, and edit code on your workstation —
           from your phone. No VPN, no port forwarding.
         </p>
         <div class="hero-cta-group">
           <a href="#downloads" id="hero-cta">
-            <span id="hero-cta-label">Download Ponte</span>
+            <span id="hero-cta-label" data-i18n="cta.default.label">Download Ponte</span>
           </a>
-          <span id="hero-cta-sub" style="font-size:.8rem;color:var(--text-3);">Available for macOS, Windows, Linux, iOS &amp; Android</span>
-          <a href="#downloads" class="hero-alt">See all platforms →</a>
+          <span id="hero-cta-sub" data-i18n="cta.default.sub">Available for macOS, Windows, Linux, iOS &amp; Android</span>
+          <a href="#downloads" class="hero-alt" data-i18n="hero.altLink">See all platforms →</a>
         </div>
       </div>
 
@@ -321,24 +309,24 @@
   <!-- How it works -->
   <section id="how-it-works">
     <div class="wrap">
-      <div class="section-label">How it works</div>
-      <h2>Up and running in three steps</h2>
-      <p class="section-intro">Ponte runs a lightweight daemon on your workstation and a relay in the cloud. Both sides connect to the same relay, so your phone can reach your workstation from anywhere — no VPN, no port forwarding, no firewall rules.</p>
+      <div class="section-label" data-i18n="hiw.label">How it works</div>
+      <h2 data-i18n="hiw.title">Up and running in three steps</h2>
+      <p class="section-intro" data-i18n="hiw.intro">Ponte runs a lightweight daemon on your workstation and a relay in the cloud. Both sides connect to the same relay, so your phone can reach your workstation from anywhere — no VPN, no port forwarding, no firewall rules.</p>
       <div class="steps">
         <div class="step">
           <div class="step-num">01</div>
-          <h3>Install on your workstation</h3>
-          <p>Download the Ponte daemon for macOS, Windows, or Linux. It lives in your menu bar and starts automatically on login.</p>
+          <h3 data-i18n="hiw.s1t">Install on your workstation</h3>
+          <p data-i18n="hiw.s1b">Download the Ponte daemon for macOS, Windows, or Linux. It lives in your menu bar and starts automatically on login.</p>
         </div>
         <div class="step">
           <div class="step-num">02</div>
-          <h3>Scan the QR code</h3>
-          <p>Open the Ponte mobile app, tap "Link Workstation", and scan the QR code shown by the desktop app. Done in under 10 seconds.</p>
+          <h3 data-i18n="hiw.s2t">Scan the QR code</h3>
+          <p data-i18n="hiw.s2b">Open the Ponte mobile app, tap "Link Workstation", and scan the QR code shown by the desktop app. Done in under 10 seconds.</p>
         </div>
         <div class="step">
           <div class="step-num">03</div>
-          <h3>Work from anywhere</h3>
-          <p>Browse the file system, open a terminal, edit code, and switch between workstations — all from your phone.</p>
+          <h3 data-i18n="hiw.s3t">Work from anywhere</h3>
+          <p data-i18n="hiw.s3b">Browse the file system, open a terminal, edit code, and switch between workstations — all from your phone.</p>
         </div>
       </div>
     </div>
@@ -347,28 +335,33 @@
   <!-- Features -->
   <section id="features">
     <div class="wrap">
-      <div class="section-label">Features</div>
-      <h2>Everything your workstation has.<br>In your pocket.</h2>
+      <div class="section-label" data-i18n="feat.label">Features</div>
+      <h2 data-i18n-html="feat.title">Everything your workstation has.<br>In your pocket.</h2>
       <div class="features-grid">
+        <div class="feat feat-security">
+          <div class="feat-icon">🔒</div>
+          <h3 data-i18n="feat.f0t">End-to-end encrypted</h3>
+          <p data-i18n="feat.f0b">Every command, file transfer, and terminal session is encrypted between your phone and your workstation. The relay in the middle sees only ciphertext — not your files, not your commands, not your data.</p>
+        </div>
         <div class="feat">
           <div class="feat-icon">📁</div>
-          <h3>Full file browser</h3>
-          <p>Navigate your entire home directory. Sort by name, size, or date. Preview text files, images, and PDFs inline. Download anything to your phone.</p>
+          <h3 data-i18n="feat.f1t">Full file browser</h3>
+          <p data-i18n="feat.f1b">Navigate your entire home directory. Sort by name, size, or date. Preview text files, images, and PDFs inline. Download anything to your phone.</p>
         </div>
         <div class="feat">
           <div class="feat-icon">⌨︎</div>
-          <h3>Integrated terminal</h3>
-          <p>A real shell session — not a toy. Run build scripts, git commands, or any CLI tool directly on your workstation from your mobile keyboard.</p>
+          <h3 data-i18n="feat.f2t">Integrated terminal</h3>
+          <p data-i18n="feat.f2b">A real shell session — not a toy. Run build scripts, git commands, or any CLI tool directly on your workstation from your mobile keyboard.</p>
         </div>
         <div class="feat">
           <div class="feat-icon">✏︎</div>
-          <h3>Code editor</h3>
-          <p>Open and edit files with a mobile-optimized editor. Syntax highlighting, no write conflicts, direct save back to disk.</p>
+          <h3 data-i18n="feat.f3t">Code editor</h3>
+          <p data-i18n="feat.f3b">Open and edit files with a mobile-optimized editor. Syntax highlighting, no write conflicts, direct save back to disk.</p>
         </div>
         <div class="feat">
           <div class="feat-icon">⇄</div>
-          <h3>Multiple workstations</h3>
-          <p>Link your MacBook, your Linux server, and your work PC. Switch between them in one tap. Each keeps its own connection history.</p>
+          <h3 data-i18n="feat.f4t">Multiple workstations</h3>
+          <p data-i18n="feat.f4b">Link your MacBook, your Linux server, and your work PC. Switch between them in one tap. Each keeps its own connection history.</p>
         </div>
       </div>
     </div>
@@ -378,13 +371,13 @@
   <section id="downloads">
     <div class="wrap">
       <div class="download-header">
-        <div class="section-label">Download</div>
-        <h2>Get Ponte</h2>
-        <p class="section-intro">The workstation app runs on your computer as a background service. The mobile app is how you connect to it.</p>
+        <div class="section-label" data-i18n="dl.label">Download</div>
+        <h2 data-i18n="dl.title">Get Ponte</h2>
+        <p class="section-intro" data-i18n="dl.intro">The workstation app runs on your computer as a background service. The mobile app is how you connect to it.</p>
       </div>
 
       <div class="platform-group">
-        <div class="platform-group-label">Workstation — install on your computer</div>
+        <div class="platform-group-label" data-i18n="dl.wsGroup">Workstation — install on your computer</div>
         <div class="platform-cards">
           <a href="#" class="platform-card" data-platform="mac">
             <span class="platform-name">macOS</span>
@@ -405,7 +398,7 @@
       </div>
 
       <div class="platform-group">
-        <div class="platform-group-label">Mobile app — install on your phone</div>
+        <div class="platform-group-label" data-i18n="dl.mobileGroup">Mobile app — install on your phone</div>
         <div class="platform-cards mobile-cards">
           <a href="#" class="platform-card" data-platform="ios">
             <span class="platform-name">iPhone &amp; iPad</span>
@@ -427,50 +420,233 @@
 <footer>
   <div class="wrap footer-inner">
     <div class="footer-brand">Ponte<span>.</span></div>
-    <div class="footer-copy">&copy; 2026 Ponte. Built for developers.</div>
+    <div class="footer-copy" data-i18n="footer.copy">&copy; 2026 Ponte. Built for developers.</div>
   </div>
 </footer>
 
 <script>
 (function () {
-  function detect() {
+
+  // ── Translations ───────────────────────────────────────────────────────────
+  var T = {
+    en: {
+      nav: { howItWorks: 'How it works', features: 'Features', download: 'Download' },
+      hero: {
+        eyebrow: 'Now in beta',
+        headline: 'Your workstation,<br><em>anywhere.</em>',
+        sub: 'Browse files, run terminal commands, and edit code on your workstation — from your phone. No VPN, no port forwarding.',
+        altLink: 'See all platforms →',
+      },
+      cta: {
+        mac:     { label: 'Download for macOS',        sub: 'macOS 12+, Apple Silicon & Intel' },
+        windows: { label: 'Download for Windows',      sub: 'Windows 10/11, 64-bit' },
+        linux:   { label: 'Download for Linux',        sub: 'AppImage, x86_64' },
+        ios:     { label: 'Download on the App Store', sub: 'iPhone & iPad, iOS 16+' },
+        android: { label: 'Get it on Google Play',     sub: 'Android 10+' },
+        default: { label: 'Download Ponte',            sub: 'Available for macOS, Windows, Linux, iOS & Android' },
+      },
+      hiw: {
+        label: 'How it works',
+        title: 'Up and running in three steps',
+        intro: 'Ponte runs a lightweight daemon on your workstation and a relay in the cloud. Both sides connect to the same relay, so your phone can reach your workstation from anywhere — no VPN, no port forwarding, no firewall rules.',
+        s1t: 'Install on your workstation',
+        s1b: 'Download the Ponte daemon for macOS, Windows, or Linux. It lives in your menu bar and starts automatically on login.',
+        s2t: 'Scan the QR code',
+        s2b: 'Open the Ponte mobile app, tap “Link Workstation”, and scan the QR code shown by the desktop app. Done in under 10 seconds.',
+        s3t: 'Work from anywhere',
+        s3b: 'Browse the file system, open a terminal, edit code, and switch between workstations — all from your phone.',
+      },
+      feat: {
+        label: 'Features',
+        title: 'Everything your workstation has.<br>In your pocket.',
+        f0t: 'End-to-end encrypted',
+        f0b: 'Every command, file transfer, and terminal session is encrypted between your phone and your workstation. The relay in the middle sees only ciphertext — not your files, not your commands, not your data.',
+        f1t: 'Full file browser',
+        f1b: 'Navigate your entire home directory. Sort by name, size, or date. Preview text files, images, and PDFs inline. Download anything to your phone.',
+        f2t: 'Integrated terminal',
+        f2b: 'A real shell session — not a toy. Run build scripts, git commands, or any CLI tool directly on your workstation from your mobile keyboard.',
+        f3t: 'Code editor',
+        f3b: 'Open and edit files with a mobile-optimized editor. Syntax highlighting, no write conflicts, direct save back to disk.',
+        f4t: 'Multiple workstations',
+        f4b: 'Link your MacBook, your Linux server, and your work PC. Switch between them in one tap. Each keeps its own connection history.',
+      },
+      dl: {
+        label: 'Download',
+        title: 'Get Ponte',
+        intro: 'The workstation app runs on your computer as a background service. The mobile app is how you connect to it.',
+        wsGroup: 'Workstation — install on your computer',
+        mobileGroup: 'Mobile app — install on your phone',
+        detected: 'Detected',
+      },
+      footer: { copy: '© 2026 Ponte. Built for developers.' },
+    },
+
+    pt: {
+      nav: { howItWorks: 'Como funciona', features: 'Funcionalidades', download: 'Download' },
+      hero: {
+        eyebrow: 'Agora em beta',
+        headline: 'Sua estação de trabalho,<br><em>em qualquer lugar.</em>',
+        sub: 'Navegue por arquivos, execute comandos no terminal e edite código na sua estação de trabalho — pelo celular. Sem VPN, sem redirecionamento de portas.',
+        altLink: 'Ver todas as plataformas →',
+      },
+      cta: {
+        mac:     { label: 'Baixar para macOS',     sub: 'macOS 12+, Apple Silicon & Intel' },
+        windows: { label: 'Baixar para Windows',   sub: 'Windows 10/11, 64-bit' },
+        linux:   { label: 'Baixar para Linux',     sub: 'AppImage, x86_64' },
+        ios:     { label: 'Baixar na App Store',   sub: 'iPhone & iPad, iOS 16+' },
+        android: { label: 'Baixar no Google Play', sub: 'Android 10+' },
+        default: { label: 'Baixar o Ponte',        sub: 'Disponível para macOS, Windows, Linux, iOS & Android' },
+      },
+      hiw: {
+        label: 'Como funciona',
+        title: 'Pronto em três passos',
+        intro: 'O Ponte executa um daemon leve na sua estação de trabalho e um relay na nuvem. Os dois lados se conectam ao mesmo relay, para que seu celular acesse sua estação de qualquer lugar — sem VPN, sem redirecionamento de portas, sem regras de firewall.',
+        s1t: 'Instale na sua estação',
+        s1b: 'Baixe o daemon do Ponte para macOS, Windows ou Linux. Ele fica na barra de menu e inicia automaticamente no login.',
+        s2t: 'Escaneie o QR code',
+        s2b: 'Abra o app móvel do Ponte, toque em “Vincular Estação” e escaneie o QR code exibido no app desktop. Pronto em menos de 10 segundos.',
+        s3t: 'Trabalhe de qualquer lugar',
+        s3b: 'Navegue pelo sistema de arquivos, abra um terminal, edite código e alterne entre estações — tudo pelo celular.',
+      },
+      feat: {
+        label: 'Funcionalidades',
+        title: 'Tudo que sua estação tem.<br>No seu bolso.',
+        f0t: 'Criptografia de ponta a ponta',
+        f0b: 'Cada comando, transferência de arquivo e sessão de terminal é criptografado entre seu celular e sua estação. O relay no meio vê apenas texto cifrado — não seus arquivos, não seus comandos, não seus dados.',
+        f1t: 'Explorador de arquivos completo',
+        f1b: 'Navegue por todo o seu diretório home. Ordene por nome, tamanho ou data. Visualize arquivos de texto, imagens e PDFs. Baixe qualquer coisa para o celular.',
+        f2t: 'Terminal integrado',
+        f2b: 'Uma sessão de shell de verdade — não um brinquedo. Execute scripts de build, comandos git ou qualquer ferramenta CLI diretamente na sua estação pelo teclado do celular.',
+        f3t: 'Editor de código',
+        f3b: 'Abra e edite arquivos com um editor otimizado para mobile. Destaque de sintaxe, sem conflitos de escrita, salvamento direto no disco.',
+        f4t: 'Múltiplas estações',
+        f4b: 'Vincule seu MacBook, seu servidor Linux e seu PC do trabalho. Alterne entre eles com um toque. Cada um mantém seu próprio histórico de conexão.',
+      },
+      dl: {
+        label: 'Download',
+        title: 'Baixe o Ponte',
+        intro: 'O app da estação roda no seu computador como um serviço em segundo plano. O app móvel é como você se conecta a ele.',
+        wsGroup: 'Estação de trabalho — instale no seu computador',
+        mobileGroup: 'App móvel — instale no seu celular',
+        detected: 'Detectado',
+      },
+      footer: { copy: '© 2026 Ponte. Feito para desenvolvedores.' },
+    },
+
+    es: {
+      nav: { howItWorks: 'Cómo funciona', features: 'Funcionalidades', download: 'Descargar' },
+      hero: {
+        eyebrow: 'Ahora en beta',
+        headline: 'Tu estación de trabajo,<br><em>en cualquier lugar.</em>',
+        sub: 'Navega archivos, ejecuta comandos en la terminal y edita código en tu estación de trabajo — desde tu teléfono. Sin VPN, sin redirección de puertos.',
+        altLink: 'Ver todas las plataformas →',
+      },
+      cta: {
+        mac:     { label: 'Descargar para macOS',      sub: 'macOS 12+, Apple Silicon & Intel' },
+        windows: { label: 'Descargar para Windows',    sub: 'Windows 10/11, 64-bit' },
+        linux:   { label: 'Descargar para Linux',      sub: 'AppImage, x86_64' },
+        ios:     { label: 'Descargar en el App Store', sub: 'iPhone & iPad, iOS 16+' },
+        android: { label: 'Descargar en Google Play',  sub: 'Android 10+' },
+        default: { label: 'Descargar Ponte',           sub: 'Disponible para macOS, Windows, Linux, iOS & Android' },
+      },
+      hiw: {
+        label: 'Cómo funciona',
+        title: 'Listo en tres pasos',
+        intro: 'Ponte ejecuta un daemon ligero en tu estación de trabajo y un relay en la nube. Ambos lados se conectan al mismo relay, para que tu teléfono acceda a tu estación desde cualquier lugar — sin VPN, sin redirección de puertos, sin reglas de firewall.',
+        s1t: 'Instala en tu estación',
+        s1b: 'Descarga el daemon de Ponte para macOS, Windows o Linux. Vive en tu barra de menú y se inicia automáticamente al iniciar sesión.',
+        s2t: 'Escanea el código QR',
+        s2b: 'Abre la app móvil de Ponte, toca “Vincular Estación” y escanea el código QR que muestra la app de escritorio. Listo en menos de 10 segundos.',
+        s3t: 'Trabaja desde cualquier lugar',
+        s3b: 'Navega el sistema de archivos, abre una terminal, edita código y cambia entre estaciones — todo desde tu teléfono.',
+      },
+      feat: {
+        label: 'Funcionalidades',
+        title: 'Todo lo que tiene tu estación.<br>En tu bolsillo.',
+        f0t: 'Cifrado de extremo a extremo',
+        f0b: 'Cada comando, transferencia de archivos y sesión de terminal está cifrado entre tu teléfono y tu estación. El relay en el medio ve solo texto cifrado — no tus archivos, no tus comandos, no tus datos.',
+        f1t: 'Explorador de archivos completo',
+        f1b: 'Navega todo tu directorio home. Ordena por nombre, tamaño o fecha. Previsualiza archivos de texto, imágenes y PDFs. Descarga cualquier cosa a tu teléfono.',
+        f2t: 'Terminal integrada',
+        f2b: 'Una sesión de shell real — no un juguete. Ejecuta scripts de build, comandos git o cualquier herramienta CLI directamente en tu estación desde el teclado del móvil.',
+        f3t: 'Editor de código',
+        f3b: 'Abre y edita archivos con un editor optimizado para móvil. Resaltado de sintaxis, sin conflictos de escritura, guardado directo en disco.',
+        f4t: 'Múltiples estaciones',
+        f4b: 'Vincula tu MacBook, tu servidor Linux y tu PC del trabajo. Cambia entre ellas con un toque. Cada una mantiene su propio historial de conexión.',
+      },
+      dl: {
+        label: 'Descargar',
+        title: 'Descarga Ponte',
+        intro: 'La app de la estación se ejecuta en tu computadora como un servicio en segundo plano. La app móvil es cómo te conectas a ella.',
+        wsGroup: 'Estación de trabajo — instala en tu computadora',
+        mobileGroup: 'App móvil — instala en tu teléfono',
+        detected: 'Detectado',
+      },
+      footer: { copy: '© 2026 Ponte. Hecho para desarrolladores.' },
+    },
+  };
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function getKey(obj, path) {
+    return path.split('.').reduce(function (o, k) { return o && o[k]; }, obj);
+  }
+
+  function detectLang() {
+    var code = ((navigator.language || 'en').split('-')[0]).toLowerCase();
+    return T[code] ? code : 'en';
+  }
+
+  function detectOS() {
     var ua = navigator.userAgent;
     var pf = (navigator.platform || '').toLowerCase();
     if (/iphone|ipod/i.test(ua)) return 'ios';
-    if (/ipad/i.test(ua)) return 'ios';
+    if (/ipad/i.test(ua))        return 'ios';
     if (pf === 'macintel' && navigator.maxTouchPoints > 1) return 'ios';
-    if (/android/i.test(ua)) return 'android';
-    if (/win/i.test(pf)) return 'windows';
-    if (/mac/i.test(pf)) return 'mac';
-    if (/linux/i.test(pf)) return 'linux';
+    if (/android/i.test(ua))     return 'android';
+    if (/win/i.test(pf))         return 'windows';
+    if (/mac/i.test(pf))         return 'mac';
+    if (/linux/i.test(pf))       return 'linux';
     return null;
   }
 
-  var cfg = {
-    mac:     { label: 'Download for macOS',        sub: 'macOS 12+, Apple Silicon &amp; Intel', href: '#' },
-    windows: { label: 'Download for Windows',      sub: 'Windows 10/11, 64-bit',                href: '#' },
-    linux:   { label: 'Download for Linux',        sub: 'AppImage, x86_64',                     href: '#' },
-    ios:     { label: 'Download on the App Store', sub: 'iPhone &amp; iPad, iOS 16+',            href: '#' },
-    android: { label: 'Get it on Google Play',     sub: 'Android 10+',                          href: '#' },
-  };
+  // ── Apply translations ─────────────────────────────────────────────────────
+  var lang   = detectLang();
+  var locale = T[lang];
 
-  var platform = detect();
-  var c = platform ? cfg[platform] : null;
-  var btn   = document.getElementById('hero-cta');
-  var label = document.getElementById('hero-cta-label');
-  var sub   = document.getElementById('hero-cta-sub');
+  document.documentElement.lang = lang;
 
-  if (c && btn && label && sub) {
-    btn.href = c.href;
-    label.textContent = c.label;
-    sub.innerHTML = c.sub;
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    var val = getKey(locale, el.dataset.i18n);
+    if (val != null) el.textContent = val;
+  });
+
+  document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+    var val = getKey(locale, el.dataset.i18nHtml);
+    if (val != null) el.innerHTML = val;
+  });
+
+  // Update the CSS variable used by the ::after "Detected" badge
+  document.documentElement.style.setProperty('--detected-label', '"' + locale.dl.detected + '"');
+
+  // ── OS-adaptive CTA ───────────────────────────────────────────────────────
+  var os  = detectOS();
+  var cta = os ? locale.cta[os] : null;
+
+  if (cta) {
+    var btn   = document.getElementById('hero-cta');
+    var label = document.getElementById('hero-cta-label');
+    var sub   = document.getElementById('hero-cta-sub');
+    if (btn)   btn.href = '#';
+    if (label) label.textContent = cta.label;
+    if (sub)   sub.textContent   = cta.sub;
   }
 
-  if (platform) {
-    document.querySelectorAll('[data-platform="' + platform + '"]').forEach(function (el) {
+  if (os) {
+    document.querySelectorAll('[data-platform="' + os + '"]').forEach(function (el) {
       el.classList.add('is-detected');
     });
   }
+
 })();
 </script>
 

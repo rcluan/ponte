@@ -4,8 +4,11 @@ interface Window {
       dataUrl: string;
       workstationId: string;
       name: string;
+      linkCode: string | null;
     } | null>;
 
-    getPairingCode: () => Promise<string | null>;
+    onLinkState: (
+      cb: (payload: { type: string; code?: string }) => void,
+    ) => () => void;
   };
 }

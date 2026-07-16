@@ -17,6 +17,7 @@ export default function QrCodeScreen(): React.ReactElement {
 
   return (
     <div className="screen">
+      <button className="window-close" onClick={() => window.close()} aria-label="Close">✕</button>
       <div className="card qr-card">
         <div className="brand">
           <h1>{t('qr.title')}</h1>

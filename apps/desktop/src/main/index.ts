@@ -2,9 +2,9 @@ import { app, ipcMain, BrowserWindow, powerMonitor, powerSaveBlocker } from 'ele
 import os from 'os';
 import fsPromises from 'fs/promises';
 import nodePath from 'path';
-import { createQrCodeWindow, createPairingCodeWindow } from './windows.js';
+import { createLinkingWindow } from './windows.js';
 import { setupTray, destroyTray } from './tray.js';
-import { registerWorkstation, getWorkstationId, generateQrDataUrl } from './workstation.js';
+import { registerWorkstation, getWorkstationId, generateQrDataUrl, createLinkCode } from './workstation.js';
 import { PtyManager } from './pty-manager.js';
 import { getSystemInfo } from './system-info.js';
 import { connectToApi, disconnectFromApi, sendToApi, onApiMessage, reconnectNow } from './ws-client.js';
@@ -66,8 +66,7 @@ function mimeTypeFor(filePath: string): string {
 const HOME = os.homedir();
 const ptyManager = new PtyManager(HOME);
 let sleepBlockerId: number | null = null;
-let qrWindow: BrowserWindow | null = null;
-let pairingWindow: BrowserWindow | null = null;
+let linkingWindow: BrowserWindow | null = null;
 let pendingPairingCode: string | null = null;
 let pairingTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -77,23 +76,28 @@ function clearPairing(): void {
   if (pairingTimer) clearTimeout(pairingTimer);
   pairingTimer = null;
   pendingPairingCode = null;
-  if (pairingWindow && !pairingWindow.isDestroyed()) pairingWindow.close();
-  pairingWindow = null;
 }
 
-function showQrCodeWindow(): void {
-  if (qrWindow && !qrWindow.isDestroyed()) {
-    qrWindow.focus();
+function sendLinkState(payload: { type: string; code?: string }): void {
+  if (linkingWindow && !linkingWindow.isDestroyed()) {
+    linkingWindow.webContents.send('link:state', payload);
+  }
+}
+
+function showLinkingWindow(): void {
+  if (linkingWindow && !linkingWindow.isDestroyed()) {
+    linkingWindow.focus();
     return;
   }
-  qrWindow = createQrCodeWindow();
+  linkingWindow = createLinkingWindow();
+  linkingWindow.on('closed', () => { linkingWindow = null; });
 }
 
 async function enterTrayMode(): Promise<void> {
   app.dock?.hide();
 
   setupTray({
-    onShowQrCode: showQrCodeWindow,
+    onShowQrCode: showLinkingWindow,
     onToggleSleepBlocker(enabled) {
       if (enabled) {
         sleepBlockerId = powerSaveBlocker.start('prevent-app-suspension');
@@ -230,9 +234,11 @@ async function enterTrayMode(): Promise<void> {
     } else if (msg.type === 'PairingRequest') {
       clearPairing();
       pendingPairingCode = String(randomInt(100000, 1000000)).padStart(6, '0');
-      pairingWindow = createPairingCodeWindow();
+      showLinkingWindow();
+      sendLinkState({ type: 'code', code: pendingPairingCode });
       pairingTimer = setTimeout(() => {
         clearPairing();
+        sendLinkState({ type: 'qr' });
         sendToApi({ type: 'PairingResult', accepted: false });
       }, PAIRING_TIMEOUT_MS);
       sendToApi({ type: 'PairingChallenge' });
@@ -240,6 +246,10 @@ async function enterTrayMode(): Promise<void> {
       const { code } = msg as PairingCodeSubmitMessage;
       if (pendingPairingCode && code === pendingPairingCode) {
         clearPairing();
+        sendLinkState({ type: 'success' });
+        setTimeout(() => {
+          if (linkingWindow && !linkingWindow.isDestroyed()) linkingWindow.close();
+        }, 1500);
         sendToApi({ type: 'PairingResult', accepted: true, homeDirectory: HOME, workstationName: os.hostname() });
       } else {
         sendToApi({ type: 'PairingResult', accepted: false });
@@ -257,13 +267,14 @@ async function enterTrayMode(): Promise<void> {
 }
 
 app.whenReady().then(async () => {
-  ipcMain.handle('pairing:get', () => pendingPairingCode);
-
   ipcMain.handle('qrcode:get', async () => {
     const workstationId = getWorkstationId();
     if (!workstationId) return null;
-    const dataUrl = await generateQrDataUrl(workstationId);
-    return { dataUrl, workstationId, name: os.hostname() };
+    const [dataUrl, linkCode] = await Promise.all([
+      generateQrDataUrl(workstationId),
+      createLinkCode(workstationId),
+    ]);
+    return { dataUrl, workstationId, name: os.hostname(), linkCode };
   });
 
   try {

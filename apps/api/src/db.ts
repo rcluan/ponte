@@ -29,6 +29,14 @@ db.exec(`
     registeredAt  INTEGER NOT NULL,
     lastSeenAt    INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS link_codes (
+    code          TEXT PRIMARY KEY,
+    workstationId TEXT NOT NULL,
+    publicKey     TEXT NOT NULL,
+    api           TEXT NOT NULL,
+    expiresAt     INTEGER NOT NULL
+  );
 `);
 
 export default db;

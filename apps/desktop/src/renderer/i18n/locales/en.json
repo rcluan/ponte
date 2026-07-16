@@ -3,11 +3,16 @@
     "title": "Link Workstation",
     "subtitle": "Scan with the Ponte mobile app",
     "imageAlt": "Workstation QR code",
-    "workstationLabel": "Workstation"
+    "workstationLabel": "Workstation",
+    "linkCodeHint": "Can't scan? Use this code in the app:"
   },
   "pairing": {
     "instruction": "Enter this code in the mobile app",
     "expiresIn": "Expires in {{count}}s",
     "expired": "Expired"
+  },
+  "linking": {
+    "successTitle": "Connected!",
+    "successSub": "This window will close shortly."
   }
 }

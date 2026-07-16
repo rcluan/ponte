@@ -25,7 +25,10 @@ export type MessageType =
   | 'DeleteRequest'
   | 'DeleteResult'
   | 'WorkstationInfoRequest'
-  | 'WorkstationInfo';
+  | 'WorkstationInfo'
+  | 'HandshakeInit'
+  | 'HandshakeAck'
+  | 'EncryptedMessage';
 
 export interface BaseMessage {
   type: MessageType;
@@ -201,6 +204,25 @@ export interface WorkstationInfoMessage extends BaseMessage {
   freeStorage: number;   // bytes
 }
 
+// Mobile → API → Desktop: initiates E2E handshake, sent in plaintext
+export interface HandshakeInitMessage extends BaseMessage {
+  type: 'HandshakeInit';
+  ephemeralPublicKey: string; // base64-encoded X25519 public key
+}
+
+// Desktop → API → Mobile: completes E2E handshake, sent in plaintext
+export interface HandshakeAckMessage extends BaseMessage {
+  type: 'HandshakeAck';
+  ephemeralPublicKey: string; // base64-encoded X25519 public key
+}
+
+// Wrapper for all encrypted messages after handshake
+export interface EncryptedMessage extends BaseMessage {
+  type: 'EncryptedMessage';
+  nonce: string;      // base64-encoded 24-byte nonce
+  ciphertext: string; // base64-encoded XSalsa20-Poly1305 ciphertext
+}
+
 export type PonteMessage =
   | WorkstationConnectedMessage
   | WorkstationDisconnectedMessage
@@ -224,4 +246,7 @@ export type PonteMessage =
   | DeleteRequestMessage
   | DeleteResultMessage
   | WorkstationInfoRequestMessage
-  | WorkstationInfoMessage;
+  | WorkstationInfoMessage
+  | HandshakeInitMessage
+  | HandshakeAckMessage
+  | EncryptedMessage;

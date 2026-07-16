@@ -4,7 +4,7 @@
   "private": true,
   "main": "out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "electron-vite dev -- --no-sandbox",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
@@ -13,7 +13,8 @@
   "dependencies": {
     "@ponte/shared": "workspace:*",
     "node-pty": "^1.0.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.4",

@@ -73,6 +73,39 @@ export function getMobileSockets(workstationId: string): Set<WebSocket> {
   return mobileSockets.get(workstationId) ?? new Set();
 }
 
+// ── Link codes ────────────────────────────────────────────────────────────
+
+const insertLinkCode = db.prepare(`
+  INSERT OR REPLACE INTO link_codes (code, workstationId, publicKey, api, expiresAt)
+  VALUES (@code, @workstationId, @publicKey, @api, @expiresAt)
+`);
+
+const selectLinkCode = db.prepare(
+  `SELECT workstationId, publicKey, api FROM link_codes WHERE code = ? AND expiresAt > ?`,
+);
+
+const deleteLinkCodeStmt = db.prepare(`DELETE FROM link_codes WHERE code = ?`);
+
+db.prepare(`DELETE FROM link_codes WHERE expiresAt <= ?`).run(Date.now());
+
+export function createLinkCode(data: {
+  code: string;
+  workstationId: string;
+  publicKey: string;
+  api: string;
+  expiresAt: number;
+}): void {
+  insertLinkCode.run(data);
+}
+
+export function getLinkCode(code: string): { workstationId: string; publicKey: string; api: string } | null {
+  return (selectLinkCode.get(code.toUpperCase(), Date.now()) as { workstationId: string; publicKey: string; api: string } | undefined) ?? null;
+}
+
+export function deleteLinkCode(code: string): void {
+  deleteLinkCodeStmt.run(code.toUpperCase());
+}
+
 // ── Pending file-read requests (HTTP→WS bridge) ───────────────────────────
 
 type PendingFileRequest = {

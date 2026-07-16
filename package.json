@@ -17,6 +17,6 @@
   },
   "packageManager": "pnpm@10.12.4",
   "pnpm": {
-    "onlyBuiltDependencies": ["electron", "esbuild", "node-pty"]
+    "onlyBuiltDependencies": ["better-sqlite3", "electron", "esbuild", "node-pty"]
   }
 }

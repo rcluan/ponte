@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { randomUUID, randomBytes } from 'crypto';
 import type { FastifyInstance } from 'fastify';
 import type { FileDataMessage } from '@ponte/shared';
 import {
@@ -6,6 +6,8 @@ import {
   getWorkstationSocket,
   addPendingFileRequest,
   removePendingFileRequest,
+  createLinkCode,
+  getLinkCode,
 } from './store.js';
 import { registerUser, loginUser, getUserByToken } from './users.js';
 
@@ -125,6 +127,34 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
       reply.code(500);
       return { error: msg };
     }
+  });
+
+  // Link code creation — desktop calls this to generate a short typeable code
+  app.post<{
+    Body: { workstationId: string; publicKey: string; api: string };
+  }>('/link-codes', async (req, reply) => {
+    const { workstationId, publicKey, api } = req.body;
+    if (!workstationId || !publicKey || !api) {
+      reply.code(400);
+      return { error: 'workstationId, publicKey, and api are required' };
+    }
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    const bytes = randomBytes(6);
+    for (const b of bytes) code += chars[b % chars.length];
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+    createLinkCode({ code, workstationId, publicKey, api, expiresAt });
+    return { code };
+  });
+
+  // Link code lookup — mobile calls this to resolve a typed code
+  app.get<{ Params: { code: string } }>('/link-codes/:code', async (req, reply) => {
+    const result = getLinkCode(req.params.code);
+    if (!result) {
+      reply.code(404);
+      return { error: 'Link code not found or expired' };
+    }
+    return result;
   });
 
   // Workstation registration — no user auth required (daemon)

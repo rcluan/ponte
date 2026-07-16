@@ -21,8 +21,7 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          qrcode: resolve(__dirname, 'src/renderer/qrcode.html'),
-          pairing: resolve(__dirname, 'src/renderer/pairing.html'),
+          linking: resolve(__dirname, 'src/renderer/linking.html'),
         },
       },
     },

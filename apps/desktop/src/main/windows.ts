@@ -9,41 +9,22 @@ function buildPreferences() {
   };
 }
 
-export function createPairingCodeWindow(): BrowserWindow {
+export function createLinkingWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 320,
-    height: 260,
+    width: 400,
+    height: 580,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: 'Ponte — Pairing Code',
-    webPreferences: buildPreferences(),
-  });
-
-  if (process.env['NODE_ENV'] === 'development' && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/pairing.html`);
-  } else {
-    win.loadFile(join(__dirname, '../renderer/pairing.html'));
-  }
-
-  return win;
-}
-
-export function createQrCodeWindow(): BrowserWindow {
-  const win = new BrowserWindow({
-    width: 340,
-    height: 420,
-    resizable: false,
-    maximizable: false,
-    fullscreenable: false,
+    frame: false,
     title: 'Ponte — Link Workstation',
     webPreferences: buildPreferences(),
   });
 
   if (process.env['NODE_ENV'] === 'development' && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/qrcode.html`);
+    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/linking.html`);
   } else {
-    win.loadFile(join(__dirname, '../renderer/qrcode.html'));
+    win.loadFile(join(__dirname, '../renderer/linking.html'));
   }
 
   return win;

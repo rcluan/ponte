@@ -294,16 +294,16 @@ export default function WorkstationTab() {
   function openDisplayMenu() {
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
-        { options: ['Grid', 'List', t('common.cancel')], cancelButtonIndex: 2, title: 'Display' },
+        { options: [t('browser.displayGrid'), t('browser.displayList'), t('common.cancel')], cancelButtonIndex: 2, title: t('browser.displayTitle') },
         (index) => {
           if (index === 0) { setViewMode('grid'); saveViewMode('grid'); }
           else if (index === 1) { setViewMode('list'); saveViewMode('list'); }
         },
       );
     } else {
-      Alert.alert('Display', undefined, [
-        { text: 'Grid', onPress: () => { setViewMode('grid'); saveViewMode('grid'); } },
-        { text: 'List', onPress: () => { setViewMode('list'); saveViewMode('list'); } },
+      Alert.alert(t('browser.displayTitle'), undefined, [
+        { text: t('browser.displayGrid'), onPress: () => { setViewMode('grid'); saveViewMode('grid'); } },
+        { text: t('browser.displayList'), onPress: () => { setViewMode('list'); saveViewMode('list'); } },
         { text: t('common.cancel'), style: 'cancel' as const },
       ]);
     }

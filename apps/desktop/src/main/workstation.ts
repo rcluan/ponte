@@ -1,13 +1,17 @@
-import { app } from 'electron';
+import { app, safeStorage } from 'electron';
 import os from 'os';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import QRCode from 'qrcode';
+import { generateKeyPair } from './crypto.js';
 
 interface WorkstationFile {
   localId: string;
   workstationId?: string;
+  identityPublicKey?: string;
+  identityPrivateKey?: string;
+  identityKeyEncrypted?: boolean;
 }
 
 const WORKSTATION_FILE = path.join(app.getPath('userData'), 'workstation.json');
@@ -81,9 +85,68 @@ export async function registerWorkstation(): Promise<string> {
   return workstationId;
 }
 
+export function getIdentitySecretKey(): Uint8Array {
+  const data = readFile();
+  if (data.identityPrivateKey) {
+    if (data.identityKeyEncrypted && safeStorage.isEncryptionAvailable()) {
+      const encrypted = Buffer.from(data.identityPrivateKey, 'base64');
+      const decrypted = safeStorage.decryptString(encrypted);
+      return new Uint8Array(Buffer.from(decrypted, 'base64'));
+    }
+    return new Uint8Array(Buffer.from(data.identityPrivateKey, 'base64'));
+  }
+
+  // First run — generate identity key pair (reuse same data to avoid re-reading)
+  const { publicKeyBase64, secretKey } = generateKeyPair();
+
+  let storedPrivate: string;
+  let encrypted = false;
+  if (safeStorage.isEncryptionAvailable()) {
+    const encBuf = safeStorage.encryptString(Buffer.from(secretKey).toString('base64'));
+    storedPrivate = encBuf.toString('base64');
+    encrypted = true;
+  } else {
+    storedPrivate = Buffer.from(secretKey).toString('base64');
+  }
+
+  data.identityPublicKey = publicKeyBase64;
+  data.identityPrivateKey = storedPrivate;
+  data.identityKeyEncrypted = encrypted;
+  writeFile(data);
+
+  return secretKey;
+}
+
+export function getIdentityPublicKey(): string {
+  const data = readFile();
+  if (data.identityPublicKey) return data.identityPublicKey;
+  // Trigger generation and return the stored value
+  getIdentitySecretKey();
+  return readFile().identityPublicKey!;
+}
+
+export async function createLinkCode(workstationId: string): Promise<string | null> {
+  const ip = getIpAddress() ?? 'localhost';
+  const api = process.env['PONTE_API_URL'] ?? `http://${ip}:3001`;
+  const publicKey = getIdentityPublicKey();
+  try {
+    const res = await fetch(`${api}/link-codes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workstationId, publicKey, api }),
+    });
+    if (!res.ok) return null;
+    const { code } = (await res.json()) as { code: string };
+    return code ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateQrDataUrl(workstationId: string): Promise<string> {
   const ip = getIpAddress() ?? 'localhost';
   const api = process.env['PONTE_API_URL'] ?? `http://${ip}:3001`;
-  const payload = JSON.stringify({ workstationId, api });
+  const publicKey = getIdentityPublicKey();
+  const payload = JSON.stringify({ workstationId, api, publicKey });
   return QRCode.toDataURL(payload, { width: 280, margin: 2 });
 }
