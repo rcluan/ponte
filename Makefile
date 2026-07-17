@@ -3,7 +3,7 @@ SHELL := /bin/bash
 
 PNPM := npx --yes pnpm@10.12.4
 
-.PHONY: dev api desktop mobile install _setup-electron _setup-sqlite
+.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -45,6 +45,22 @@ desktop: _check-modules
 # Mobile Expo app (interactive — choose platform at the prompt)
 mobile: _check-modules
 	$(PNPM) --filter @ponte/mobile start
+
+# Android APK for internal beta (sideload or share via EAS link)
+build-android:
+	$(PNPM) --filter @ponte/mobile exec eas build --platform android --profile preview
+
+# Android AAB for Play Store submission
+build-android-prod:
+	$(PNPM) --filter @ponte/mobile exec eas build --platform android --profile production
+
+# iOS archive for TestFlight internal testing
+build-ios:
+	$(PNPM) --filter @ponte/mobile exec eas build --platform ios --profile preview
+
+# iOS archive for App Store submission
+build-ios-prod:
+	$(PNPM) --filter @ponte/mobile exec eas build --platform ios --profile production
 
 # Internal: warn if dependencies look uninstalled
 .PHONY: _check-modules
