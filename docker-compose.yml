@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    ports:
+      - "3001:3001"
+    volumes:
+      - ponte_data:/data
+    environment:
+      DATABASE_PATH: /data/ponte.db
+      PORT: 3001
+    restart: unless-stopped
+
+volumes:
+  ponte_data:
