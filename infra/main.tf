@@ -84,6 +84,26 @@ resource "oci_core_security_list" "ponte" {
       max = 443
     }
   }
+
+  # API (testing without nginx — remove once domain + TLS are set up)
+  ingress_security_rules {
+    protocol = "6"
+    source   = "0.0.0.0/0"
+    tcp_options {
+      min = 3001
+      max = 3001
+    }
+  }
+
+  # Web PWA (testing without nginx — remove once domain + TLS are set up)
+  ingress_security_rules {
+    protocol = "6"
+    source   = "0.0.0.0/0"
+    tcp_options {
+      min = 8080
+      max = 8080
+    }
+  }
 }
 
 resource "oci_core_subnet" "public" {
