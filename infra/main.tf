@@ -101,30 +101,34 @@ resource "oci_core_subnet" "public" {
 
 # ── Compute ───────────────────────────────────────────────────────────────────
 
-# Latest Ubuntu 22.04 image for ARM (A1.Flex)
-data "oci_core_images" "ubuntu_arm" {
+# Latest Ubuntu 22.04 image for the chosen shape
+data "oci_core_images" "ubuntu" {
   compartment_id           = var.compartment_ocid
   operating_system         = "Canonical Ubuntu"
   operating_system_version = "22.04"
-  shape                    = "VM.Standard.A1.Flex"
+  shape                    = var.shape
   sort_by                  = "TIMECREATED"
   sort_order               = "DESC"
 }
 
 resource "oci_core_instance" "ponte" {
   compartment_id      = var.compartment_ocid
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[0].name
+  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
   display_name        = "ponte-server"
-  shape               = "VM.Standard.A1.Flex"
+  shape               = var.shape
 
-  shape_config {
-    ocpus         = var.instance_ocpus
-    memory_in_gbs = var.instance_memory_gbs
+  # shape_config only applies to Flex shapes; ignored for E2.1.Micro
+  dynamic "shape_config" {
+    for_each = var.shape == "VM.Standard.A1.Flex" ? [1] : []
+    content {
+      ocpus         = var.instance_ocpus
+      memory_in_gbs = var.instance_memory_gbs
+    }
   }
 
   source_details {
     source_type             = "image"
-    source_id               = data.oci_core_images.ubuntu_arm.images[0].id
+    source_id               = data.oci_core_images.ubuntu.images[0].id
     boot_volume_size_in_gbs = var.boot_volume_size_gbs
   }
 

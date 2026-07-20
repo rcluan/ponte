@@ -51,3 +51,15 @@ variable "boot_volume_size_gbs" {
   type        = number
   default     = 50
 }
+
+variable "availability_domain_index" {
+  description = "Index of the availability domain to use (0, 1, or 2). Try different values if you get 'Out of host capacity'."
+  type        = number
+  default     = 0
+}
+
+variable "shape" {
+  description = "Instance shape. VM.Standard.A1.Flex (1 OCPU/6GB, ARM, Always Free) or VM.Standard.E2.1.Micro (AMD, Always Free, more capacity available)"
+  type        = string
+  default     = "VM.Standard.A1.Flex"
+}
