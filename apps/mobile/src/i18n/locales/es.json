@@ -51,7 +51,8 @@
     "linkCodeNotFound": "Código no encontrado o expirado. Inténtalo de nuevo.",
     "cancelConnection": "Cancelar conexión",
     "connectionFailed": "Error de conexión",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "scanWithCamera": "Escanear código QR"
   },
   "browser": {
     "search": "Buscar",

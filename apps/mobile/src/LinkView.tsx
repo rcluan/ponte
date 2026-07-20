@@ -179,9 +179,17 @@ export function LinkView({ onLinked }: Props) {
           <Text style={styles.heroTitle}>{t('link.headline')}</Text>
           <Text style={styles.heroSub}>{t('link.subheadline')}</Text>
         </View>
-        <TouchableOpacity style={styles.button} onPress={() => setStep('scan')}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => setStep(Platform.OS === 'web' ? 'enter-link-code' : 'scan')}
+        >
           <Text style={styles.buttonText}>{t('link.cta')}</Text>
         </TouchableOpacity>
+        {Platform.OS === 'web' && (
+          <TouchableOpacity style={styles.linkBtn} onPress={() => setStep('scan')}>
+            <Text style={styles.linkText}>{t('link.scanWithCamera')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   }
@@ -219,27 +227,35 @@ export function LinkView({ onLinked }: Props) {
             <Text style={styles.buttonText}>{t('link.confirm')}</Text>
           )}
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setStep('scan')} style={styles.linkBtn}>
-          <Text style={styles.linkText}>{t('link.scanInstruction')}</Text>
-        </TouchableOpacity>
+        {Platform.OS !== 'web' && (
+          <TouchableOpacity onPress={() => setStep('scan')} style={styles.linkBtn}>
+            <Text style={styles.linkText}>{t('link.scanInstruction')}</Text>
+          </TouchableOpacity>
+        )}
       </KeyboardAvoidingView>
     );
   }
 
-  if (!permission) return <View style={styles.container} />;
-
-  if (!permission.granted) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.text}>{t('link.cameraPermission')}</Text>
-        <TouchableOpacity style={styles.button} onPress={requestPermission}>
-          <Text style={styles.buttonText}>{t('link.grantPermission')}</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
   if (step === 'scan') {
+    if (!permission) return <View style={styles.container} />;
+
+    if (!permission.granted) {
+      return (
+        <View style={styles.container}>
+          <Text style={styles.text}>{t('link.cameraPermission')}</Text>
+          <TouchableOpacity style={styles.button} onPress={requestPermission}>
+            <Text style={styles.buttonText}>{t('link.grantPermission')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.linkBtn}
+            onPress={() => { setLinkCode(''); setErrorMsg(''); setStep('enter-link-code'); }}
+          >
+            <Text style={styles.linkText}>{t('link.enterLinkCode')}</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.container}>
         <Text style={styles.text}>{t('link.scanInstruction')}</Text>
