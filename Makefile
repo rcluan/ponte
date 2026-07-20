@@ -2,8 +2,10 @@ SHELL := /bin/bash
 .SHELLFLAGS := -l -c
 
 PNPM := npx --yes pnpm@10.12.4
+SERVER := ubuntu@147.15.43.142
+SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web docker-web _setup-electron _setup-sqlite
+.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web docker-web sync _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -89,6 +91,20 @@ build-ios:
 # iOS archive for App Store submission
 build-ios-prod:
 	$(PNPM) --filter @ponte/mobile exec eas build --platform ios --profile production
+
+# Sync source to the production server (skips node_modules, dist, and desktop app)
+sync:
+	rsync -avz --delete \
+		--exclude node_modules \
+		--exclude .git \
+		--exclude dist \
+		--exclude out \
+		--exclude .turbo \
+		--exclude apps/desktop \
+		--exclude apps/mobile/.expo \
+		--exclude apps/mobile/android \
+		--exclude apps/mobile/ios \
+		. $(SERVER):$(SERVER_DIR)
 
 # Internal: warn if dependencies look uninstalled
 .PHONY: _check-modules
