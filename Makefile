@@ -58,9 +58,17 @@ docker-web:
 docker-build:
 	docker build -t ponte-api .
 
-# Start the API locally via Docker Compose
+# Start both services via Docker Compose (rebuilds images)
 docker-up:
 	docker compose up --build -d
+
+# Rebuild and restart only the web container
+docker-up-web:
+	docker compose up --build -d web
+
+# Rebuild and restart only the API container
+docker-up-api:
+	docker compose up --build -d api
 
 # Stop and remove containers (data volume is preserved)
 docker-down:
