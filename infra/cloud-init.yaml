@@ -20,8 +20,11 @@ runcmd:
   - systemctl start docker
   - usermod -aG docker ubuntu
 
-  # Open ports in ufw (OCI Ubuntu images use ufw, not iptables)
-  - ufw allow 22/tcp
-  - ufw allow 80/tcp
-  - ufw allow 443/tcp
-  - ufw --force enable
+  # OCI Ubuntu images have a default iptables REJECT rule that runs before ufw.
+  # Insert explicit ACCEPT rules before it, then persist with netfilter-persistent.
+  - apt-get install -y iptables-persistent
+  - iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
+  - iptables -I INPUT 5 -p tcp --dport 3001 -j ACCEPT
+  - iptables -I INPUT 5 -p tcp --dport 8080 -j ACCEPT
+  - netfilter-persistent save
