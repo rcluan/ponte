@@ -115,8 +115,6 @@ function open(): void {
 
   ws.onerror = (err) => {
     console.error('[ws] error:', err);
-    try { ws.close(); } catch { /* already closed */ }
-    handleDisconnect();
   };
 }
 
