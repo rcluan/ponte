@@ -66,7 +66,7 @@ export async function registerWorkstation(): Promise<string> {
     return id;
   }
 
-  const base = process.env['PONTE_API_URL'] ?? 'http://localhost:3001';
+  const base = process.env['PONTE_API_URL'] ?? 'https://api.ponteapp.io';
   const res = await fetch(`${base}/workstations/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -127,7 +127,7 @@ export function getIdentityPublicKey(): string {
 
 export async function createLinkCode(workstationId: string): Promise<string | null> {
   const ip = getIpAddress() ?? 'localhost';
-  const api = process.env['PONTE_API_URL'] ?? `http://${ip}:3001`;
+  const api = process.env['PONTE_API_URL'] ?? 'https://api.ponteapp.io';
   const publicKey = getIdentityPublicKey();
   try {
     const res = await fetch(`${api}/link-codes`, {
@@ -145,7 +145,7 @@ export async function createLinkCode(workstationId: string): Promise<string | nu
 
 export async function generateQrDataUrl(workstationId: string): Promise<string> {
   const ip = getIpAddress() ?? 'localhost';
-  const api = process.env['PONTE_API_URL'] ?? `http://${ip}:3001`;
+  const api = process.env['PONTE_API_URL'] ?? 'https://api.ponteapp.io';
   const publicKey = getIdentityPublicKey();
   const payload = JSON.stringify({ workstationId, api, publicKey });
   return QRCode.toDataURL(payload, { width: 280, margin: 2 });

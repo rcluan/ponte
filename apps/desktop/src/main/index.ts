@@ -123,7 +123,7 @@ async function enterTrayMode(): Promise<void> {
     return;
   }
 
-  const apiWsUrl = (process.env['PONTE_API_URL'] ?? 'http://localhost:3001').replace(/^http/, 'ws');
+  const apiWsUrl = (process.env['PONTE_API_URL'] ?? 'https://api.ponteapp.io').replace(/^http/, 'ws');
   const wsUrl = new URL(`${apiWsUrl}/ws`);
   wsUrl.searchParams.set('clientType', 'workstation');
   wsUrl.searchParams.set('workstationId', workstationId);

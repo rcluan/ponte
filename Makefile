@@ -32,15 +32,15 @@ _setup-electron:
 
 # Start all services: shared watcher, API, and desktop app
 dev: _check-modules
-	$(PNPM) dev
+	PONTE_API_URL=http://localhost:3001 $(PNPM) dev
 
 # API server + shared watcher
 api: _check-modules
 	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/api
 
-# Desktop Electron app + shared watcher
+# Desktop Electron app + shared watcher (points at local relay)
 desktop: _check-modules
-	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
+	PONTE_API_URL=http://localhost:3001 $(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
 
 # Mobile Expo app (interactive — choose platform at the prompt)
 mobile: _check-modules
