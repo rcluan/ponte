@@ -7,7 +7,7 @@ RUN corepack enable && corepack prepare pnpm@10.12.4 --activate
 WORKDIR /app
 
 # Install deps (layer-cached unless lock file changes)
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json        ./apps/api/
 RUN pnpm install --frozen-lockfile
@@ -22,7 +22,7 @@ RUN pnpm --filter @ponte/api build
 
 # Flatten production deps for the API into /app/deploy
 # (resolves workspace:* refs, excludes devDependencies)
-RUN pnpm deploy --filter @ponte/api --prod /app/deploy
+RUN pnpm deploy --filter @ponte/api --prod --legacy /app/deploy
 
 # ── Stage 2: run ─────────────────────────────────────────────────────────────
 FROM node:22-alpine

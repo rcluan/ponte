@@ -3,7 +3,6 @@ node_modules
 **/dist
 **/.turbo
 apps/desktop
-apps/mobile
 packages/shared/node_modules
 .git
 *.log
