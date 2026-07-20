@@ -8,6 +8,13 @@ services:
     environment:
       DATABASE_PATH: /data/ponte.db
       PORT: 3001
+      CORS_ORIGIN: https://ponteapp.io
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/YOUR_GITHUB_USER/ponte-web:latest
+    expose:
+      - "80"
     restart: unless-stopped
 
   nginx:
@@ -21,6 +28,7 @@ services:
       - certbot_www:/var/www/certbot:ro
     depends_on:
       - api
+      - web
     restart: unless-stopped
 
   certbot:

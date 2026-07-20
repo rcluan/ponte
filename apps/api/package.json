@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fastify/cors": "^11.0.0",
     "@fastify/websocket": "^11.0.2",
     "@ponte/shared": "workspace:*",
     "better-sqlite3": "^12.11.1",

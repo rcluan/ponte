@@ -17,6 +17,15 @@
         "android.permission.CAMERA"
       ]
     },
+    "web": {
+      "output": "static",
+      "bundler": "metro",
+      "name": "Ponte",
+      "shortName": "Ponte",
+      "description": "Access your workstation from anywhere",
+      "themeColor": "#0f172a",
+      "backgroundColor": "#0f172a"
+    },
     "plugins": [
       "expo-router",
       [

@@ -17,8 +17,7 @@ import {
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LinkView } from '../../src/LinkView';
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { openFileUrl, shareFileUrl } from '../../src/file-ops';
 import type { FileSystemItem } from '@ponte/shared';
 import type { DirectoryListingMessage, DeleteResultMessage } from '@ponte/shared';
 import * as wsClient from '../../src/ws-client';
@@ -342,21 +341,18 @@ export default function WorkstationTab() {
     }
   }
 
-  async function downloadToCache(item: FileSystemItem): Promise<string> {
+  async function buildFileUrl(item: FileSystemItem): Promise<string> {
     const linked = await getLinkedWorkstation();
     if (!linked) throw new Error('Not linked to a workstation');
-    const url = `${linked.api}/workstations/${linked.workstationId}/files?path=${encodeURIComponent(item.absolutePath)}`;
-    const destUri = `${FileSystem.cacheDirectory}${encodeURIComponent(item.name)}`;
-    const result = await FileSystem.downloadAsync(url, destUri);
-    if (result.status !== 200) throw new Error(`Server returned ${result.status}`);
-    return result.uri;
+    return `${linked.api}/workstations/${linked.workstationId}/files?path=${encodeURIComponent(item.absolutePath)}`;
   }
 
   async function handleOpen(item: FileSystemItem) {
     setDownloadingFile(item.id);
     try {
-      const uri = await downloadToCache(item);
-      router.push({ pathname: '/viewer', params: { uri, name: item.name } });
+      const url = await buildFileUrl(item);
+      const uri = await openFileUrl(url, item.name);
+      if (uri) router.push({ pathname: '/viewer', params: { uri, name: item.name } });
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : String(err));
     } finally {
@@ -367,8 +363,8 @@ export default function WorkstationTab() {
   async function handleShare(item: FileSystemItem) {
     setDownloadingFile(item.id);
     try {
-      const uri = await downloadToCache(item);
-      await Sharing.shareAsync(uri);
+      const url = await buildFileUrl(item);
+      await shareFileUrl(url, item.name);
     } catch (err) {
       Alert.alert('Error', err instanceof Error ? err.message : String(err));
     } finally {

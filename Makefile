@@ -3,7 +3,7 @@ SHELL := /bin/bash
 
 PNPM := npx --yes pnpm@10.12.4
 
-.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down _setup-electron _setup-sqlite
+.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web docker-web _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -45,6 +45,14 @@ desktop: _check-modules
 # Mobile Expo app (interactive — choose platform at the prompt)
 mobile: _check-modules
 	$(PNPM) --filter @ponte/mobile start
+
+# Export Expo web build to apps/mobile/dist/ (local API URL)
+build-web:
+	$(PNPM) --filter @ponte/mobile exec expo export --platform web
+
+# Build the web Docker image (bakes in the local API URL for testing)
+docker-web:
+	docker build -f Dockerfile.web -t ponte-web .
 
 # Build the API Docker image
 docker-build:

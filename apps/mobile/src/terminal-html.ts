@@ -27,7 +27,12 @@ export const TERMINAL_HTML = `<!DOCTYPE html>
   <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
   <script>
     function post(msg) {
-      window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+      var data = JSON.stringify(msg);
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(data);
+      } else {
+        window.parent.postMessage(data, '*');
+      }
     }
 
     var term = new Terminal({

@@ -1,6 +1,8 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "3001:3001"
     volumes:
@@ -8,6 +10,16 @@ services:
     environment:
       DATABASE_PATH: /data/ponte.db
       PORT: 3001
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        EXPO_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - "8080:80"
     restart: unless-stopped
 
 volumes:
