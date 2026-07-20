@@ -113,7 +113,7 @@ data "oci_core_images" "ubuntu" {
 
 resource "oci_core_instance" "ponte" {
   compartment_id      = var.compartment_ocid
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain_index].name
+  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[min(var.availability_domain_index, length(data.oci_identity_availability_domains.ads.availability_domains) - 1)].name
   display_name        = "ponte-server"
   shape               = var.shape
 
