@@ -54,7 +54,8 @@ mobile: _check-modules
 
 # Export Expo web build to apps/mobile/dist/ (local API URL)
 build-web:
-	$(PNPM) --filter @ponte/mobile exec expo export --platform web
+	EXPO_PUBLIC_API_URL=http://localhost:3001 \
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web
 
 # Export Expo web build pointing at the production API (override: make build-web-prod WEB_API_URL=https://other.example.com)
 build-web-prod:
