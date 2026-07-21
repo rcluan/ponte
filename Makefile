@@ -5,7 +5,7 @@ PNPM := npx --yes pnpm@10.12.4
 SERVER := ubuntu@163.176.48.76
 SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web docker-web sync _setup-electron _setup-sqlite
+.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod docker-web sync sync-web _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -51,6 +51,15 @@ mobile: _check-modules
 # Export Expo web build to apps/mobile/dist/ (local API URL)
 build-web:
 	$(PNPM) --filter @ponte/mobile exec expo export --platform web
+
+# Export Expo web build pointing at the production API
+build-web-prod:
+	EXPO_PUBLIC_API_URL=https://api.ponteapp.io \
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web
+
+# Rsync the production web build to the server (run after build-web-prod)
+sync-web:
+	rsync -avz --delete apps/mobile/dist/ $(SERVER):$(SERVER_DIR)/web-dist/
 
 # Build the web Docker image (bakes in the local API URL for testing)
 docker-web:

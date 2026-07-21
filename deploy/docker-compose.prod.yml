@@ -13,16 +13,6 @@ services:
       CORS_ORIGIN: https://ponteapp.io
     restart: unless-stopped
 
-  web:
-    build:
-      context: ..
-      dockerfile: Dockerfile.web
-      args:
-        EXPO_PUBLIC_API_URL: https://api.ponteapp.io
-    expose:
-      - "80"
-    restart: unless-stopped
-
   nginx:
     image: nginx:alpine
     ports:
@@ -32,9 +22,9 @@ services:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /var/www/certbot:/var/www/certbot:ro
+      - /srv/ponte/web-dist:/usr/share/nginx/html:ro
     depends_on:
       - api
-      - web
     restart: unless-stopped
 
   certbot:
