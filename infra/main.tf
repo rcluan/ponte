@@ -154,7 +154,7 @@ resource "oci_core_instance" "ponte" {
 
   create_vnic_details {
     subnet_id        = oci_core_subnet.public.id
-    assign_public_ip = true
+    assign_public_ip = false  # we assign a reserved IP below instead
     display_name     = "ponte-vnic"
   }
 
@@ -167,4 +167,26 @@ resource "oci_core_instance" "ponte" {
 
 data "oci_identity_availability_domains" "ads" {
   compartment_id = var.tenancy_ocid
+}
+
+# ── Reserved public IP (static — survives instance stop/start) ────────────────
+
+data "oci_core_vnic_attachments" "ponte" {
+  compartment_id = var.compartment_ocid
+  instance_id    = oci_core_instance.ponte.id
+}
+
+data "oci_core_vnic" "ponte" {
+  vnic_id = data.oci_core_vnic_attachments.ponte.vnic_attachments[0].vnic_id
+}
+
+data "oci_core_private_ips" "ponte" {
+  vnic_id = data.oci_core_vnic.ponte.id
+}
+
+resource "oci_core_public_ip" "ponte" {
+  compartment_id = var.compartment_ocid
+  lifetime       = "RESERVED"
+  display_name   = "ponte-reserved-ip"
+  private_ip_id  = data.oci_core_private_ips.ponte.private_ips[0].id
 }
