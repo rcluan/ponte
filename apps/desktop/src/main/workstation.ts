@@ -60,13 +60,14 @@ export function getIpAddress(): string | null {
 }
 
 export async function registerWorkstation(): Promise<string> {
-  if (process.env['NODE_ENV'] === 'development') {
+  const base = process.env.PONTE_API_URL ?? (app.isPackaged ? 'https://api.ponteapp.io' : null);
+
+  if (!base) {
+    // Local dev with no API server — use a stable local ID so the tray still works offline
     const id = getLocalId();
     saveWorkstationId(id);
     return id;
   }
-
-  const base = process.env['PONTE_API_URL'] ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
   const res = await fetch(`${base}/workstations/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -127,7 +128,7 @@ export function getIdentityPublicKey(): string {
 
 export async function createLinkCode(workstationId: string): Promise<string | null> {
   const ip = getIpAddress() ?? 'localhost';
-  const api = process.env['PONTE_API_URL'] ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
+  const api = process.env.PONTE_API_URL ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
   const publicKey = getIdentityPublicKey();
   try {
     const res = await fetch(`${api}/link-codes`, {
@@ -145,7 +146,7 @@ export async function createLinkCode(workstationId: string): Promise<string | nu
 
 export async function generateQrDataUrl(workstationId: string): Promise<string> {
   const ip = getIpAddress() ?? 'localhost';
-  const api = process.env['PONTE_API_URL'] ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
+  const api = process.env.PONTE_API_URL ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
   const publicKey = getIdentityPublicKey();
   const payload = JSON.stringify({ workstationId, api, publicKey });
   return QRCode.toDataURL(payload, { width: 280, margin: 2 });

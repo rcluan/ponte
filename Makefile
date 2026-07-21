@@ -3,7 +3,8 @@ SHELL := /bin/bash
 
 PNPM := npx --yes pnpm@10.12.4
 WEB_API_URL ?= https://api.ponteapp.io
-STAGING_API_URL ?= http://$(SERVER_HOST):3001
+STAGING_API_URL ?= http://$(SERVER_HOST)/api
+DESKTOP_API_URL ?= http://localhost:3001
 SERVER_HOST := 163.176.48.76
 SERVER := ubuntu@$(SERVER_HOST)
 SERVER_DIR := /srv/ponte
@@ -43,9 +44,9 @@ dev: _check-modules
 api: _check-modules
 	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/api
 
-# Desktop Electron app + shared watcher (points at local relay)
+# Desktop Electron app + shared watcher (override: make desktop DESKTOP_API_URL=http://1.2.3.4:3001)
 desktop: _check-modules
-	PONTE_API_URL=http://localhost:3001 $(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
+	PONTE_API_URL=$(DESKTOP_API_URL) $(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
 
 # Mobile Expo app (interactive — choose platform at the prompt)
 mobile: _check-modules
