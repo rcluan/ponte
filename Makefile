@@ -2,7 +2,7 @@ SHELL := /bin/bash
 .SHELLFLAGS := -l -c
 
 PNPM := npx --yes pnpm@10.12.4
-SERVER := ubuntu@147.15.43.142
+SERVER := ubuntu@163.176.48.76
 SERVER_DIR := /srv/ponte
 
 .PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web docker-web sync _setup-electron _setup-sqlite
