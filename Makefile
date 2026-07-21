@@ -9,7 +9,7 @@ SERVER_HOST := 163.176.48.76
 SERVER := ubuntu@$(SERVER_HOST)
 SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web _setup-electron _setup-sqlite
+.PHONY: dev api desktop desktop-staging mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -44,9 +44,13 @@ dev: _check-modules
 api: _check-modules
 	$(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/api
 
-# Desktop Electron app + shared watcher (override: make desktop DESKTOP_API_URL=http://1.2.3.4:3001)
+# Desktop Electron app + shared watcher (override: make desktop DESKTOP_API_URL=http://1.2.3.4/api)
 desktop: _check-modules
 	PONTE_API_URL=$(DESKTOP_API_URL) $(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
+
+# Desktop pointing at the staging server (no URL arg needed)
+desktop-staging: _check-modules
+	PONTE_API_URL=$(STAGING_API_URL) $(PNPM) turbo dev --filter=@ponte/shared --filter=@ponte/desktop
 
 # Mobile Expo app (interactive — choose platform at the prompt)
 mobile: _check-modules
@@ -55,17 +59,17 @@ mobile: _check-modules
 # Export Expo web build to apps/mobile/dist/ (local API URL)
 build-web:
 	EXPO_PUBLIC_API_URL=http://localhost:3001 \
-		$(PNPM) --filter @ponte/mobile exec expo export --platform web
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web --clear
 
 # Export Expo web build pointing at the production API (override: make build-web-prod WEB_API_URL=https://other.example.com)
 build-web-prod:
 	EXPO_PUBLIC_API_URL=$(WEB_API_URL) \
-		$(PNPM) --filter @ponte/mobile exec expo export --platform web
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web --clear
 
 # Export Expo web build pointing at the staging server API (override: make build-web-staging STAGING_API_URL=http://1.2.3.4:3001)
 build-web-staging:
 	EXPO_PUBLIC_API_URL=$(STAGING_API_URL) \
-		$(PNPM) --filter @ponte/mobile exec expo export --platform web
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web --clear
 
 # Rsync the production web build to the server (run after build-web-prod)
 sync-web:
