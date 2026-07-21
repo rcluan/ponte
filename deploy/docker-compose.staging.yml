@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    volumes:
+      - ponte_data:/data
+    environment:
+      DATABASE_PATH: /data/ponte.db
+      PORT: 3001
+      CORS_ORIGIN: "*"
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-spa.conf:/etc/nginx/conf.d/default.conf:ro
+      - /srv/ponte/web-dist:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  ponte_data:

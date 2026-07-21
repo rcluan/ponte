@@ -2,10 +2,13 @@ SHELL := /bin/bash
 .SHELLFLAGS := -l -c
 
 PNPM := npx --yes pnpm@10.12.4
-SERVER := ubuntu@163.176.48.76
+WEB_API_URL ?= https://api.ponteapp.io
+STAGING_API_URL ?= http://$(SERVER_HOST):3001
+SERVER_HOST := 163.176.48.76
+SERVER := ubuntu@$(SERVER_HOST)
 SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod docker-web sync sync-web _setup-electron _setup-sqlite
+.PHONY: dev api desktop mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -52,9 +55,14 @@ mobile: _check-modules
 build-web:
 	$(PNPM) --filter @ponte/mobile exec expo export --platform web
 
-# Export Expo web build pointing at the production API
+# Export Expo web build pointing at the production API (override: make build-web-prod WEB_API_URL=https://other.example.com)
 build-web-prod:
-	EXPO_PUBLIC_API_URL=https://api.ponteapp.io \
+	EXPO_PUBLIC_API_URL=$(WEB_API_URL) \
+		$(PNPM) --filter @ponte/mobile exec expo export --platform web
+
+# Export Expo web build pointing at the staging server API (override: make build-web-staging STAGING_API_URL=http://1.2.3.4:3001)
+build-web-staging:
+	EXPO_PUBLIC_API_URL=$(STAGING_API_URL) \
 		$(PNPM) --filter @ponte/mobile exec expo export --platform web
 
 # Rsync the production web build to the server (run after build-web-prod)
