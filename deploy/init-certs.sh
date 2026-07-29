@@ -1,7 +1,8 @@
 #!/bin/bash
 # Run once on the server to issue the initial Let's Encrypt certificates.
+# Both domains must have their DNS A records pointing at this server first.
 # After this succeeds, start the full stack with:
-#   docker compose -f deploy/docker-compose.prod.yml up --build -d
+#   docker compose -f deploy/docker-compose.yml up --build -d
 
 set -e
 
@@ -11,21 +12,24 @@ if [ -z "$EMAIL" ]; then
   exit 1
 fi
 
-echo "Issuing certificates for ponteapp.io and api.ponteapp.io..."
+DOMAINS=(ponte.appsdirect.com.br staging.ponte.appsdirect.com.br)
 
-docker run --rm \
-  -v /etc/letsencrypt:/etc/letsencrypt \
-  -v /var/www/certbot:/var/www/certbot \
-  -p 80:80 \
-  certbot/certbot certonly \
-  --standalone \
-  --preferred-challenges http \
-  -d ponteapp.io \
-  -d api.ponteapp.io \
-  --email "$EMAIL" \
-  --agree-tos \
-  --no-eff-email
+for DOMAIN in "${DOMAINS[@]}"; do
+  echo "Issuing certificate for $DOMAIN..."
+  docker run --rm \
+    -v /etc/letsencrypt:/etc/letsencrypt \
+    -v /var/www/certbot:/var/www/certbot \
+    -p 80:80 \
+    certbot/certbot certonly \
+    --standalone \
+    --preferred-challenges http \
+    -d "$DOMAIN" \
+    --email "$EMAIL" \
+    --agree-tos \
+    --no-eff-email
+done
 
 echo ""
-echo "Certificates issued. Start the stack with:"
-echo "  docker compose -f deploy/docker-compose.prod.yml up --build -d"
+echo "Certificates issued. Create web-dist directories and start the stack:"
+echo "  mkdir -p /srv/ponte/web-dist/prod /srv/ponte/web-dist/staging"
+echo "  docker compose -f deploy/docker-compose.yml up --build -d"

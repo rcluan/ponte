@@ -124,6 +124,7 @@ async function enterTrayMode(): Promise<void> {
   }
 
   const apiBase = process.env.PONTE_API_URL ?? (app.isPackaged ? 'https://api.ponteapp.io' : 'http://localhost:3001');
+  console.log('[ws] connecting to API base:', apiBase);
   const apiWsUrl = apiBase.replace(/^http/, 'ws');
   const wsUrl = new URL(`${apiWsUrl}/ws`);
   wsUrl.searchParams.set('clientType', 'workstation');
