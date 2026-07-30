@@ -9,7 +9,7 @@ SERVER_HOST := 163.176.48.76
 SERVER := ubuntu@$(SERVER_HOST)
 SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop desktop-staging mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web sync-web-prod build-desktop-mac build-desktop-linux build-desktop-win _setup-electron _setup-sqlite
+.PHONY: dev api desktop desktop-staging mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web sync-web-prod build-desktop-mac build-desktop-linux build-desktop-win build-desktop-mac-staging build-desktop-linux-staging build-desktop-win-staging _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -119,10 +119,11 @@ build-ios:
 build-ios-prod:
 	$(PNPM) --filter @ponte/mobile exec eas build --platform ios --profile production
 
-# Build production desktop installers — output lands in apps/desktop/release/
+# Build desktop installers — output lands in apps/desktop/release/ (prod) or release-staging/ (staging)
 # PONTE_API_URL is baked into the binary at build time.
 # macOS (.dmg) and Linux (.AppImage) can be built on a Mac.
 # Windows (.exe) must be built on Windows or in CI — node-pty can't cross-compile.
+# Staging builds use a distinct appId and name so both can coexist on the same machine.
 build-desktop-mac:
 	PONTE_API_URL=$(WEB_API_URL) $(PNPM) --filter @ponte/desktop run dist:mac
 
@@ -131,6 +132,15 @@ build-desktop-linux:
 
 build-desktop-win:
 	PONTE_API_URL=$(WEB_API_URL) $(PNPM) --filter @ponte/desktop run dist:win
+
+build-desktop-mac-staging:
+	PONTE_API_URL=$(STAGING_API_URL) $(PNPM) --filter @ponte/desktop run dist:mac-staging
+
+build-desktop-linux-staging:
+	PONTE_API_URL=$(STAGING_API_URL) $(PNPM) --filter @ponte/desktop run dist:linux-staging
+
+build-desktop-win-staging:
+	PONTE_API_URL=$(STAGING_API_URL) $(PNPM) --filter @ponte/desktop run dist:win-staging
 
 # Sync source to the production server (skips node_modules, dist, and desktop app)
 sync:

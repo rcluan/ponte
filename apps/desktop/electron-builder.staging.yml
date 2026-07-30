@@ -1,0 +1,44 @@
+appId: com.ponte.workstation.staging
+productName: Ponte Staging
+copyright: "Copyright © 2026 Ponte"
+
+icon: build/icon
+
+directories:
+  output: release-staging
+
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+mac:
+  category: public.app-category.developer-tools
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch: [universal]
+
+dmg:
+  sign: false
+
+# ── Windows ───────────────────────────────────────────────────────────────────
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: true
+  perMachine: false
+
+# ── Linux ─────────────────────────────────────────────────────────────────────
+linux:
+  category: Development
+  target:
+    - target: AppImage
+      arch: [x64]
