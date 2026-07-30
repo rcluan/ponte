@@ -2,10 +2,19 @@ appId: com.ponte.workstation
 productName: Ponte
 copyright: "Copyright © 2026 Ponte"
 
+# Place platform-specific icons at:
+#   build/icon.icns   — macOS (1024×1024, ICNS format)
+#   build/icon.ico    — Windows (ICO with 16/32/48/64/128/256 px layers)
+#   build/icon.png    — Linux  (512×512 PNG)
+# electron-builder picks the right extension per platform automatically.
+icon: build/icon
+
 directories:
   output: release
 
-# Only ship the electron-vite compiled output; source stays out of the bundle
+# Only ship the electron-vite compiled output; source stays out of the bundle.
+# node_modules for runtime dependencies (node-pty, qrcode, tweetnacl) are
+# included automatically by electron-builder from package.json dependencies.
 files:
   - out/**/*
   - package.json
@@ -31,6 +40,7 @@ dmg:
 # ── Windows ───────────────────────────────────────────────────────────────────
 # SmartScreen will warn on unsigned installers. Users click "More info → Run anyway".
 # Add a code signing certificate to signtool when ready.
+# NOTE: node-pty is a native module — Windows builds must run on Windows or CI.
 win:
   target:
     - target: nsis

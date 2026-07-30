@@ -9,7 +9,7 @@ SERVER_HOST := 163.176.48.76
 SERVER := ubuntu@$(SERVER_HOST)
 SERVER_DIR := /srv/ponte
 
-.PHONY: dev api desktop desktop-staging mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web sync-web-prod _setup-electron _setup-sqlite
+.PHONY: dev api desktop desktop-staging mobile install build-android build-ios build-android-prod build-ios-prod docker-build docker-up docker-down build-web build-web-prod build-web-staging docker-web sync sync-web sync-web-prod build-desktop-mac build-desktop-linux build-desktop-win _setup-electron _setup-sqlite
 
 # Install all workspace dependencies and build native modules
 install:
@@ -118,6 +118,19 @@ build-ios:
 # iOS archive for App Store submission
 build-ios-prod:
 	$(PNPM) --filter @ponte/mobile exec eas build --platform ios --profile production
+
+# Build production desktop installers — output lands in apps/desktop/release/
+# PONTE_API_URL is baked into the binary at build time.
+# macOS (.dmg) and Linux (.AppImage) can be built on a Mac.
+# Windows (.exe) must be built on Windows or in CI — node-pty can't cross-compile.
+build-desktop-mac:
+	PONTE_API_URL=$(WEB_API_URL) $(PNPM) --filter @ponte/desktop run dist:mac
+
+build-desktop-linux:
+	PONTE_API_URL=$(WEB_API_URL) $(PNPM) --filter @ponte/desktop run dist:linux
+
+build-desktop-win:
+	PONTE_API_URL=$(WEB_API_URL) $(PNPM) --filter @ponte/desktop run dist:win
 
 # Sync source to the production server (skips node_modules, dist, and desktop app)
 sync:
