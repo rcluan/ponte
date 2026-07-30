@@ -1,5 +1,11 @@
 node_modules
 out
 dist
+release
+release-staging
 .turbo
 *.tsbuildinfo
+# Generated icon files — source PNG is committed, derived formats are not
+build/icon.icns
+build/icon.ico
+build/icon.png
