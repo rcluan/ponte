@@ -1,0 +1,16 @@
+<svg width="120" height="88" viewBox="0 0 120 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- deck -->
+    <line x1="4"  y1="58" x2="116" y2="58" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- central tower -->
+    <line x1="60" y1="10" x2="60"  y2="64" stroke="currentColor" stroke-width="4"   stroke-linecap="round"/>
+    <!-- cables left -->
+    <line x1="60" y1="14" x2="26"  y2="58" stroke="currentColor" stroke-width="2"   stroke-linecap="round" opacity="0.85"/>
+    <line x1="60" y1="22" x2="8"   y2="58" stroke="currentColor" stroke-width="2"   stroke-linecap="round" opacity="0.85"/>
+    <!-- cables right -->
+    <line x1="60" y1="14" x2="94"  y2="58" stroke="currentColor" stroke-width="2"   stroke-linecap="round" opacity="0.85"/>
+    <line x1="60" y1="22" x2="112" y2="58" stroke="currentColor" stroke-width="2"   stroke-linecap="round" opacity="0.85"/>
+    <!-- pylon base -->
+    <line x1="60" y1="62" x2="60"  y2="76" stroke="currentColor" stroke-width="4"   stroke-linecap="round"/>
+    <!-- foundation -->
+    <line x1="48" y1="76" x2="72"  y2="76" stroke="currentColor" stroke-width="3"   stroke-linecap="round"/>
+  </svg>
