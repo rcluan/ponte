@@ -1,6 +1,7 @@
 {
   "name": "ponte",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",

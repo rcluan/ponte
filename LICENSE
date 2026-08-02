@@ -1,0 +1,19 @@
+Ponte uses a dual-license structure:
+
+  apps/api        — GNU Affero General Public License v3.0 (AGPL-3.0)
+                    See apps/api/LICENSE
+
+  apps/desktop    — MIT License
+  apps/mobile     — MIT License
+  packages/shared — MIT License
+                    See the LICENSE file in each directory
+
+Copyright (c) 2026 Ponte
+
+The AGPL-3.0 applies to the relay server. Anyone who runs a modified version
+of the server to provide a network service must make their modifications
+available under the same license.
+
+The MIT license applies to all client software (desktop app, mobile app, and
+shared library). You may use, copy, modify, and distribute these components
+under the terms of the MIT license.

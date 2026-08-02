@@ -1,5 +1,6 @@
 appId: com.ponte.workstation.staging
 productName: Ponte Staging
+executableName: ponte-staging
 copyright: "Copyright © 2026 Ponte"
 
 icon: build/icon

@@ -1,5 +1,6 @@
 appId: com.ponte.workstation
 productName: Ponte
+executableName: ponte
 copyright: "Copyright © 2026 Ponte"
 
 # Place platform-specific icons at:
